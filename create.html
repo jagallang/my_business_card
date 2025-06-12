@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Digital Business Card</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    body {
+      overflow-y: auto;
+      scroll-behavior: smooth;
+    }
+    .card, .extra-info {
+      margin-bottom: 40px;
+    }
+  </style>
+</head>
+<body>
+  <div class="intro">
+    <h1>Digital Business Card Alternative</h1>
+    <p>Easily share your contact information with a personalized digital business card.</p>
+  </div>
+  <section class="card">
+    <form id="cardForm">
+      <img src="profile.jpg" class="profile-img" alt="프로필 이미지" />
+      <input type="text" class="name" id="name" placeholder="이름 (예: 김수진)" required />
+      <input type="text" class="position" id="position" placeholder="직책 (예: Software Engineer)" required />
+      <input type="tel" class="info" id="phone" placeholder="전화번호 (예: 010-1234-5678)" style="font-size: 28px;" required />
+      <input type="email" class="info" id="email" placeholder="이메일 (예: email@example.com)" required />
+      <input type="text" class="info" id="company" placeholder="회사명 (예: ABC Corporation)" />
+      <div class="qr">
+        <img src="qrcode.png" alt="QR 코드" />
+      </div>
+      <button type="submit" class="cta-btn">명함 만들기</button>
+    </form>
+
+    <!-- 미리보기 카드 -->
+    <section class="card" id="previewCard" style="display:none;">
+      <img src="profile.jpg" class="profile-img" alt="프로필 이미지" />
+      <div class="name" id="previewName"></div>
+      <div class="position" id="previewPosition"></div>
+      <div class="info" id="previewPhone" style="font-size: 28px;"></div>
+      <div class="info" id="previewEmail"></div>
+      <div class="info" id="previewCompany"></div>
+      <div class="qr">
+        <img src="qrcode.png" alt="QR 코드" />
+      </div>
+    </section>
+  </section>
+
+  <!-- 추가 업체소개 섹션 -->
+  <section class="extra-info card">
+    <h2>🙋 소개</h2>
+    <p>사용자 중심의 서비스를 만들고 싶은 프론트엔드 개발자입니다.</p>
+
+    <h2>💼 경력 요약</h2>
+    <ul>
+      <li>2020–현재: ABC Corp – Frontend Developer</li>
+      <li>2018–2020: XYZ Studio – UI/UX 디자이너</li>
+    </ul>
+
+    <h2>🏪 매장 안내</h2>
+    <p>서울시 강남구 테헤란로 123, 1층<br>평일 10:00 ~ 19:00 / 주말 휴무</p>
+
+    <h2>🔗 링크</h2>
+    <ul>
+      <li><a href="https://github.com/kyungsoo" target="_blank">GitHub</a></li>
+      <li><a href="https://kyungsoo.dev" target="_blank">개인 웹사이트</a></li>
+    </ul>
+  </section>
+
+  <script src="script.js"></script>
+</body>
+</html>
