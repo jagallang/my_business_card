@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>내 명함 보기</title>
+  <link rel="stylesheet" href="style.css" />
+
+  <!-- Firebase SDKs -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-app.js";
+    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDmdDYHP_OY9e9nz0jVxjafkIujIVivJ6I",
+      authDomain: "mybizcardweb.firebaseapp.com",
+      projectId: "mybizcardweb",
+      storageBucket: "mybizcardweb.appspot.com",
+      messagingSenderId: "682684360936",
+      appId: "1:682684360936:web:a15eb3a4f97813df7c815d",
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      const id = urlParams.get("id");
+
+      if (!id) {
+        alert("❗명함 문서 ID가 누락되었습니다.");
+        return;
+      }
+
+      try {
+        const docRef = doc(db, "business_cards", id);
+        const docSnap = await getDoc(docRef);
+
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          document.getElementById("previewName").textContent = data.name || "-";
+          document.getElementById("previewPosition").textContent = data.position || "-";
+          document.getElementById("previewPhone").innerHTML = `📞 <a href="tel:${data.phone}">${data.phone}</a>`;
+          document.getElementById("previewEmail").innerHTML = `✉️ <a href="mailto:${data.email}">${data.email}</a>`;
+          document.getElementById("previewCompany").textContent = `🏢 ${data.company || "-"}`;
+        } else {
+          alert("명함 데이터를 찾을 수 없습니다.");
+        }
+      } catch (error) {
+        console.error("명함 불러오기 실패:", error);
+        alert("오류 발생. 콘솔을 확인하세요.");
+      }
+    });
+  </script>
+
+  <style>
+    body {
+      scroll-behavior: smooth;
+      overflow-y: auto;
+      text-align: center;
+    }
+    .card {
+      background: white;
+      border-radius: 20px;
+      padding: 30px;
+      max-width: 380px;
+      margin: 40px auto;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.08);
+    }
+    .profile-img {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      object-fit: cover;
+      margin-bottom: 16px;
+    }
+    .name {
+      font-size: 20px;
+      font-weight: bold;
+      color: #1d3557;
+    }
+    .position {
+      font-size: 16px;
+      color: #e76f51;
+      margin-bottom: 12px;
+    }
+    .info {
+      font-size: 15px;
+      margin: 4px 0;
+      color: #333;
+    }
+    .qr img {
+      width: 100px;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="intro">
+    <h1>📇 내 명함</h1>
+    <p>당신의 명함 정보를 Firestore에서 불러왔습니다.</p>
+  </div>
+
+  <section class="card">
+    <img src="profile.jpg" class="profile-img" alt="프로필 이미지" />
+    <div class="name" id="previewName">로딩 중...</div>
+    <div class="position" id="previewPosition"></div>
+    <div class="info" id="previewPhone"></div>
+    <div class="info" id="previewEmail"></div>
+    <div class="info" id="previewCompany"></div>
+    <div class="qr">
+      <img src="qrcode.png" alt="QR 코드" />
+    </div>
+  </section>
+</body>
+</html>
