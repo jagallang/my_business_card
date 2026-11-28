@@ -73,7 +73,7 @@ function renderStylePick() {
 function openForm() {
   const me = getMe();
   app.editing = !!me;
-  app.draft = Object.assign({}, me || {}, { s: app.pickedDesign, k: app.pickedColor });
+  app.draft = Object.assign({}, me || app.draft || {}, { s: app.pickedDesign, k: app.pickedColor });
   $('#form-title').textContent = me ? '명함 수정' : '내 명함 만들기';
   $('#btn-form-done').textContent = me ? '수정 완료' : '완성하기';
   $('#btn-form-cancel').hidden = !me;
@@ -167,10 +167,7 @@ function shareMyCard(viaKakao) {
   const me = getMe();
   const url = myUrl();
   // 카카오 키가 설정돼 있으면 카카오 공유(내 명함 썸네일 + 버튼)
-  if (viaKakao && initKakao()) {
-    shareKakao(me, url, shareText(me)).then((r) => { if (r !== 'kakao' && shareCache.thumbUrl) openShareSheet(shareCache.thumbUrl, 'fail'); });
-    return;
-  }
+  if (viaKakao && initKakao() && shareKakaoNow(me, url) === 'kakao') return;
   const ready = shareCache.key === JSON.stringify(me) + url && shareCache.full;
   if (!ready) {
     // 아직 이미지가 준비 안 됨: 만들어서 시트로 보여줌
@@ -223,10 +220,10 @@ function bindSnap() {
     const entry = snapEntry();
     if (!entry) return;
     addToBook(entry);
+    openSms(entry.p, $('#snap-msg').value);
     $('#sent-title').textContent = entry.n + '님을 명함첩에 저장했어요';
     $('#sent-sub').textContent = '문자앱이 열리면 전송 버튼만 누르면 돼요';
     show('sent');
-    setTimeout(() => openSms(entry.p, $('#snap-msg').value), 250);
   });
   $('#btn-snap-share').addEventListener('click', () => {
     const entry = snapEntry();

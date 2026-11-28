@@ -84,7 +84,7 @@ function bind() {
     $('#reply').hidden = true;
     $('#replied').hidden = false;
     $('#replied-note').textContent = card.n + '님 번호로 문자앱을 열었어요. 전송 버튼만 누르면 돼요.' + (existing ? '' : ' 방금 입력한 정보로 내 명함도 만들어 뒀어요.');
-    setTimeout(() => openSms(card.p, body), 200);
+    openSms(card.p, body);
   });
 
   $('#btn-add-book').addEventListener('click', () => {
@@ -97,9 +97,9 @@ function bind() {
   $('#btn-save-img').addEventListener('click', () => {
     const fallback = () => {
       if (!shareCache.fullUrl) return;
-      const w = window.open();
-      if (w) { w.document.write('<title>명함 이미지</title><meta name="viewport" content="width=device-width"><p style="font-family:sans-serif">이미지를 길게 눌러 저장하세요</p><img src="' + shareCache.fullUrl + '" style="width:100%">'); }
-      else downloadBlob(shareCache.full, shareCache.full.name);
+      $('#img-box-img').src = shareCache.fullUrl;
+      $('#img-box').hidden = false;
+      setTimeout(() => $('#img-box').scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
     };
     if (!shareCache.full) { prepareShareFiles(card, location.href).then(fallback); return; }
     shareFileNow(shareCache.full, card.n + ' 명함', card.n + ' 명함').then((r) => { if (r === 'unsupported' || r === 'fail') fallback(); });
@@ -110,6 +110,10 @@ function init() {
   card = cardFromHash();
   if (!card) { $('#v-bad').hidden = false; return; }
   $('#v-card').hidden = false;
+  if (isKakaoInApp()) {
+    $('#kakao-note').hidden = false;
+    $('#kakao-open-ext').href = openExternalHref(location.href);
+  }
   renderCard();
   bind();
 }

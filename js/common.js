@@ -74,7 +74,7 @@ function setEvent(name) { store.set(KEYS.event, name); }
 function cleanCard(card) {
   const out = {};
   ['n', 't', 'c', 'p', 'e', 'i', 's', 'k'].forEach((k) => {
-    const v = (card[k] || '').toString().trim();
+    const v = (card[k] || '').toString().replace(/[\u0000-\u001F\u007F]+/g, ' ').trim();
     if (v) out[k] = v.slice(0, k === 'i' ? 80 : 60);
   });
   if (LEGACY[out.s] && !out.k) { out.k = LEGACY[out.s][1]; out.s = LEGACY[out.s][0]; }
@@ -119,7 +119,7 @@ function bytesFromB64url(str) {
 }
 function encodeCompact(card) {
   const c = cleanCard(card);
-  const arr = [c.n || '', (c.p || '').replace(/\D/g, ''), c.c || '', c.t || '', c.e || '', c.i || '', (D_CODE[c.s] || 'c') + (K_CODE[c.k] || 'v')];
+  const arr = [c.n || '', (c.p || '').replace(/[^\d+]/g, ''), c.c || '', c.t || '', c.e || '', c.i || '', (D_CODE[c.s] || 'c') + (K_CODE[c.k] || 'v')];
   while (arr.length > 2 && arr[arr.length - 2] === '') arr.splice(arr.length - 2, 1); // 뒤쪽 빈 칸 생략
   return b64urlFromBytes(new TextEncoder().encode(JSON.stringify(arr)));
 }
@@ -133,9 +133,11 @@ function decodeCompact(str) {
     return cleanCard(card);
   } catch (e) { return null; }
 }
+/* 카톡 등은 '#' 앞 주소 단위로 미리보기를 저장함. 썸네일을 바꾸면 이 숫자를 올려 새로 읽게 함 */
+const SHARE_VERSION = '2';
 function cardUrl(card) {
   const u = new URL('card.html', location.href);
-  u.search = '';
+  u.search = '?v=' + SHARE_VERSION;
   u.hash = 'c=' + encodeCompact(card);
   return u.toString();
 }
@@ -154,8 +156,19 @@ function smsHref(phone, body) {
   return 'sms:' + num + sep + 'body=' + encodeURIComponent(body);
 }
 function openSms(phone, body) { location.href = smsHref(phone, body); }
+function isKakaoInApp() { return /KAKAOTALK/i.test(navigator.userAgent); }
+function openExternalHref(url) { return 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url); }
 function formatPhone(v) {
-  const d = (v || '').replace(/\D/g, '').slice(0, 11);
+  const raw = (v || '').toString();
+  if (/^\s*\+/.test(raw)) return '+' + raw.replace(/[^\d -]/g, '').trim().slice(0, 20); // 국제번호는 그대로
+  const d = raw.replace(/\D/g, '').slice(0, 11);
+  if (d.startsWith('02')) { // 서울 지역번호
+    if (d.length <= 2) return d;
+    if (d.length <= 5) return '02-' + d.slice(2);
+    if (d.length <= 9) return '02-' + d.slice(2, d.length - 4) + '-' + d.slice(-4);
+    return '02-' + d.slice(2, 6) + '-' + d.slice(6, 10);
+  }
+  if (d.length === 8 && /^1[5-9]/.test(d)) return d.slice(0, 4) + '-' + d.slice(4); // 1588-0000 등
   if (d.length < 4) return d;
   if (d.length < 8) return d.slice(0, 3) + '-' + d.slice(3);
   if (d.length === 10) return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
@@ -364,6 +377,13 @@ async function prepareShareFiles(card, url) {
   shareCache.thumbUrl = t.toDataURL('image/png');
   shareCache.fullUrl = f.toDataURL('image/png');
   shareCache.key = key;
+  shareCache.kakaoImg = '';
+  if (initKakao()) {
+    try {
+      const up = await window.Kakao.Share.uploadImage({ file: [shareCache.thumb] });
+      if (shareCache.key === key) shareCache.kakaoImg = (up && up.infos && up.infos.original && up.infos.original.url) || '';
+    } catch (e) { /* 카카오 업로드 실패 시 기본 공유로 */ }
+  }
   return shareCache;
 }
 /* 클릭 직후 곧바로 호출해야 함. 결과: shared / cancel / fail / unsupported */
@@ -377,35 +397,25 @@ function shareFileNow(file, title, text) {
   return Promise.resolve('unsupported');
 }
 
-/* 내 명함 이미지를 카카오에 올려 썸네일로 쓰고, 긴 링크는 버튼 뒤에 숨김 */
-async function shareKakao(card, url, fallbackText) {
-  const thumb = document.createElement('canvas');
-  drawCard(thumb, card, { noQr: true });
-  if (initKakao()) {
-    try {
-      const file = await canvasToFile(thumb, 'card.png');
-      const up = await window.Kakao.Share.uploadImage({ file: [file] });
-      const img = up && up.infos && up.infos.original && up.infos.original.url;
-      if (!img) throw new Error('upload failed');
-      const role = [card.c, card.t].filter(Boolean).join(' ');
-      window.Kakao.Share.sendDefault({
-        objectType: 'feed',
-        content: {
-          title: card.n + (role ? ' · ' + role : '') + ' 명함',
-          description: card.i || '눌러서 명함을 보고 연락처에 저장하세요',
-          imageUrl: img,
-          imageWidth: 1050,
-          imageHeight: 600,
-          link: { mobileWebUrl: url, webUrl: url }
-        },
-        buttons: [{ title: '명함 보기 · 연락처 저장', link: { mobileWebUrl: url, webUrl: url } }]
-      });
-      return 'kakao';
-    } catch (e) {
-      console.warn('카카오 공유 실패, 기본 공유로 전환', e);
-    }
-  }
-  return shareImage(thumb, card, url, fallbackText);
+/* 내 명함 이미지를 썸네일로, 긴 링크는 버튼 뒤에 숨겨 카카오톡으로 보냄. 결과: kakao / fail */
+function shareKakaoNow(card, url) {
+  if (!initKakao() || !shareCache.kakaoImg) return 'fail';
+  try {
+    const role = [card.c, card.t].filter(Boolean).join(' ');
+    window.Kakao.Share.sendDefault({
+      objectType: 'feed',
+      content: {
+        title: card.n + (role ? ' · ' + role : '') + ' 명함',
+        description: card.i || '눌러서 명함을 보고 연락처에 저장하세요',
+        imageUrl: shareCache.kakaoImg,
+        imageWidth: 1050,
+        imageHeight: 600,
+        link: { mobileWebUrl: url, webUrl: url }
+      },
+      buttons: [{ title: '명함 보기 · 연락처 저장', link: { mobileWebUrl: url, webUrl: url } }]
+    });
+    return 'kakao';
+  } catch (e) { console.warn('카카오 공유 실패', e); return 'fail'; }
 }
 
 /* ---------- 공유 ---------- */
