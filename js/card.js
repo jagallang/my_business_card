@@ -5,7 +5,14 @@ let card = null;
 
 function samePhone(a, b) { return !!a && !!b && a.replace(/\D/g, '') === b.replace(/\D/g, ''); }
 
+function drawCardView() {
+  drawCard($('#card-canvas'), card, { noQr: true });
+  $('#card-canvas').setAttribute('aria-label', card.n + ' 명함 · ' + [card.c, card.t, card.p].filter(Boolean).join(' · '));
+}
 function renderCard() {
+  drawCardView();
+  ensureFonts().then(drawCardView); // 글꼴이 늦게 오면 다시 그림
+  $('#sr-name').textContent = card.n + ' 명함';
   const th = themeOf(card);
   document.title = card.n + ' 명함 · 마이비지니스카드';
   const hero = $('#hero');
