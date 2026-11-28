@@ -6,7 +6,7 @@ let card = null;
 function samePhone(a, b) { return !!a && !!b && a.replace(/\D/g, '') === b.replace(/\D/g, ''); }
 
 function drawCardView() {
-  drawCard($('#card-canvas'), card, { noQr: true });
+  drawCard($('#card-canvas'), card, { url: cardUrl(card) }); // QR → 이 명함 페이지
   $('#card-canvas').setAttribute('aria-label', card.n + ' 명함 · ' + [card.c, card.t, card.p].filter(Boolean).join(' · '));
 }
 function renderCard() {
@@ -94,7 +94,7 @@ function saveImage() {
     location.href = openExternalHref(saveUrl());
     return;
   }
-  if (!shareCache.full) { prepareShareFiles(card, location.href).then(() => showImageBox()); return; }
+  if (!shareCache.full) { prepareShareFiles(card, cardUrl(card)).then(() => showImageBox()); return; }
   const name = cardFileName(card, 'png');
   if (isAndroid()) {
     downloadBlob(shareCache.full, name);
@@ -163,7 +163,7 @@ function bind() {
     $('#btn-add-book').disabled = true;
   });
 
-  prepareShareFiles(card, location.href); // 미리 만들어 두기
+  prepareShareFiles(card, cardUrl(card)); // 미리 만들어 두기
   $('#btn-save-img').addEventListener('click', saveImage);
   $('#save-sheet-go').addEventListener('click', () => {
     shareFileNow(shareCache.full, card.n + ' 명함', '').then((r) => {
@@ -195,7 +195,7 @@ function autoSaveFromKakao() {
   if (u.searchParams.get('save') !== '1' || isKakaoInApp()) return;
   u.searchParams.delete('save');
   history.replaceState(null, '', u.toString());
-  prepareShareFiles(card, u.toString()).then(() => {
+  prepareShareFiles(card, cardUrl(card)).then(() => {
     if (isAndroid()) {
       downloadBlob(shareCache.full, cardFileName(card, 'png'));
       toast('명함 이미지를 저장했어요 (갤러리·다운로드 폴더)');
