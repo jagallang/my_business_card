@@ -435,12 +435,22 @@ async function shareLink(card, url, text) {
   await copyText(url);
   return 'copied';
 }
+/* 클릭 직후 동기로 먼저 시도해야 카톡 안 브라우저·iPhone에서도 잘 됨. 성공 여부 반환 */
+function copyTextSync(t) {
+  const ta = document.createElement('textarea');
+  ta.value = t;
+  ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px;';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select(); ta.setSelectionRange(0, t.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  ta.remove();
+  return ok;
+}
 async function copyText(t) {
-  try { await navigator.clipboard.writeText(t); return true; } catch (e) {
-    const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); } catch (e2) { /* 무시 */ }
-    ta.remove(); return true;
-  }
+  if (copyTextSync(t)) return true;
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) { return false; }
 }
 
 /* ---------- 사진 줄이기 (명함첩 저장용) ---------- */

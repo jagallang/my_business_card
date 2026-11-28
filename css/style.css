@@ -129,4 +129,5 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .info-list > :last-child { border-bottom: 0; }
 .info-list .k { color: var(--muted); font-size: 14px; }
 .info-list .v { font-weight: 700; }
+.mini-copy { height: 32px; padding: 0 12px; border-radius: 10px; border: 0; background: var(--violet-soft); color: var(--violet-ink); font-size: 13px; font-weight: 800; }
 .sticky { position: sticky; bottom: 0; background: linear-gradient(to top, var(--bg) 70%, rgba(250,250,253,0)); padding-top: 16px; display: flex; flex-direction: column; gap: 10px; }

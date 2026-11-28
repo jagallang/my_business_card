@@ -38,7 +38,7 @@ function renderCard() {
   intro.style.color = th.sub;
 
   const rows = [];
-  if (card.p) rows.push('<a href="tel:' + esc(card.p.replace(/[^\d+]/g, '')) + '"><span class="k">휴대폰</span><span class="v">' + esc(card.p) + '</span></a>');
+  if (card.p) rows.push('<div><span class="k">휴대폰</span><span class="row" style="gap:10px"><a class="v" style="padding:0;border:0;min-height:0" href="tel:' + esc(card.p.replace(/[^\d+]/g, '')) + '">' + esc(card.p) + '</a><button class="mini-copy" id="btn-copy-inline" aria-label="전화번호 복사">복사</button></span></div>');
   if (card.e) rows.push('<a href="mailto:' + esc(card.e) + '"><span class="k">이메일</span><span class="v">' + esc(card.e) + '</span></a>');
   if (card.p) rows.push('<a href="' + esc(smsHref(card.p, '')) + '"><span class="k">문자 보내기</span><span class="v">›</span></a>');
   $('#info-list').innerHTML = rows.join('');
@@ -58,7 +58,26 @@ function renderCard() {
   }
 }
 
+function copyPhone() {
+  if (!card.p) return;
+  if (copyTextSync(card.p)) {
+    toast('전화번호를 복사했어요');
+    $('#copy-fallback').hidden = true;
+    return;
+  }
+  navigator.clipboard && navigator.clipboard.writeText(card.p).then(() => toast('전화번호를 복사했어요'), () => {
+    $('#copy-fallback-num').textContent = card.p;
+    $('#copy-fallback').hidden = false;
+    $('#copy-fallback').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  if (!navigator.clipboard) { $('#copy-fallback-num').textContent = card.p; $('#copy-fallback').hidden = false; }
+}
+
 function bind() {
+  $('#btn-copy-phone').addEventListener('click', copyPhone);
+  const inline = $('#btn-copy-inline');
+  if (inline) inline.addEventListener('click', copyPhone);
+  if (!card.p) $('#btn-copy-phone').hidden = true;
   $('#btn-save').addEventListener('click', () => {
     downloadVcf(card, location.href);
     const n = $('#saved-note');
