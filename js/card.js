@@ -13,10 +13,12 @@ function renderCard() {
   hero.style.color = st.fg;
   if (st.border) hero.style.border = '1px solid ' + st.border;
   $('#hero-deco').style.background = st.deco;
-  const badge = $('#hero-badge');
-  badge.style.background = st.badgeBg;
-  badge.style.color = st.badgeFg;
-  badge.textContent = card.n.charAt(0);
+  const badge = $('#hero-badge'); // 로고 자리 (지금은 HTML에서 주석 처리됨)
+  if (badge) {
+    badge.style.background = st.badgeBg;
+    badge.style.color = st.badgeFg;
+    badge.textContent = card.n.charAt(0);
+  }
   $('#hero-name').textContent = card.n;
   const role = $('#hero-role');
   role.textContent = [card.c, card.t].filter(Boolean).join(' · ');

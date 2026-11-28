@@ -200,8 +200,8 @@ function drawCard(canvas, card, opts) {
   else if (card.s === 'black') { ctx.beginPath(); ctx.arc(60, CARD_H + 40, 260, 0, Math.PI * 2); ctx.fill(); }
   else { ctx.beginPath(); ctx.arc(CARD_W - 60, -60, 300, 0, Math.PI * 2); ctx.fill(); }
 
-  // 이니셜 배지
   const name = card.n || '이름';
+  /* 이니셜 배지: 나중에 회사·개인 로고 이미지로 바꿀 자리라 우선 주석 처리
   roundRect(ctx, pad, pad, 96, 96, 28);
   ctx.fillStyle = st.badgeBg; ctx.fill();
   ctx.fillStyle = st.badgeFg;
@@ -209,6 +209,7 @@ function drawCard(canvas, card, opts) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(name.charAt(0), pad + 48, pad + 52);
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  */
 
   // 회사 (오른쪽 위)
   if (card.c) {
