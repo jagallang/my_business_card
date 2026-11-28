@@ -174,6 +174,21 @@
   </section>
 
 </main>
+
+<!-- 공유창을 못 여는 브라우저용: 이미지를 길게 눌러 저장·공유 -->
+<div class="sheet-bg" id="share-sheet" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="grab" aria-hidden="true"></div>
+    <h2 id="sheet-title">명함 이미지를 보내 주세요</h2>
+    <p class="muted" id="sheet-desc">이미지를 <b>길게 눌러</b> 저장하거나 공유한 뒤, 카톡·문자에 첨부하면 돼요.</p>
+    <img id="sheet-img" class="card-img" alt="내 명함 이미지">
+    <div class="grid2">
+      <button class="btn s sm" id="sheet-copy">링크 복사</button>
+      <button class="btn s sm" id="sheet-sms">문자로 링크 보내기</button>
+    </div>
+    <button class="btn ghost" id="sheet-close">닫기</button>
+  </div>
+</div>
 <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.1/kakao.min.js" crossorigin="anonymous" defer></script>
 <script src="js/config.js"></script>
 <script src="js/vendor/qrcode.js"></script>

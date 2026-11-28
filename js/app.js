@@ -123,22 +123,15 @@ function renderHome() {
   const me = getMe();
   if (!me) return;
   drawCard($('#home-card'), me, { url: myUrl() });
+  prepareShareFiles(me, myUrl()); // 공유용 이미지를 미리 만들어 둠
   $('#event-input').value = getEvent();
   $('#book-count').textContent = String(getBook().length);
 }
 function bindHome() {
   $('#btn-edit').addEventListener('click', () => { const me = getMe() || {}; app.pickedDesign = me.s || 'classic'; app.pickedColor = me.k || 'violet'; openForm(); });
   $('#event-input').addEventListener('change', (e) => setEvent(e.target.value.trim()));
-  $('#btn-share-kakao').addEventListener('click', async () => {
-    const me = getMe();
-    const r = await shareKakao(me, myUrl(), shareText(me));
-    if (r === 'downloaded') toast('이 브라우저는 바로 공유가 안 돼서 이미지를 저장했어요');
-  });
-  $('#btn-share-img').addEventListener('click', async () => {
-    const me = getMe();
-    const r = await shareImage($('#home-card'), me, myUrl(), shareText(me));
-    if (r === 'downloaded') toast('이 브라우저는 바로 공유가 안 돼서 이미지를 저장했어요');
-  });
+  $('#btn-share-kakao').addEventListener('click', () => shareMyCard(true));
+  $('#btn-share-img').addEventListener('click', () => shareMyCard(false));
   $('#btn-share-link').addEventListener('click', async () => {
     const me = getMe();
     const r = await shareLink(me, myUrl(), shareText(me).replace(/:\s*https?:\S+$/, ''));
@@ -147,6 +140,38 @@ function bindHome() {
   $('#btn-show-qr').addEventListener('click', () => show('qr'));
   $('#btn-go-snap').addEventListener('click', () => show('snap'));
   $('#btn-go-book').addEventListener('click', () => show('book'));
+}
+
+/* ---------- 공유 ---------- */
+function openShareSheet(imgUrl, reason) {
+  $('#sheet-img').src = imgUrl;
+  $('#sheet-desc').innerHTML = (reason === 'fail' ? '공유창을 열지 못했어요. ' : '') + '이미지를 <b>길게 눌러</b> 저장하거나 공유한 뒤, 카톡·문자에 첨부하면 돼요.';
+  $('#share-sheet').hidden = false;
+}
+function bindShareSheet() {
+  $('#sheet-close').addEventListener('click', () => { $('#share-sheet').hidden = true; });
+  $('#share-sheet').addEventListener('click', (e) => { if (e.target.id === 'share-sheet') $('#share-sheet').hidden = true; });
+  $('#sheet-copy').addEventListener('click', async () => { await copyText(myUrl()); toast('링크를 복사했어요'); });
+  $('#sheet-sms').addEventListener('click', () => openSms('', shareText(getMe())));
+}
+function shareMyCard(viaKakao) {
+  const me = getMe();
+  const url = myUrl();
+  // 카카오 키가 설정돼 있으면 카카오 공유(내 명함 썸네일 + 버튼)
+  if (viaKakao && initKakao()) {
+    shareKakao(me, url, shareText(me)).then((r) => { if (r !== 'kakao' && shareCache.thumbUrl) openShareSheet(shareCache.thumbUrl, 'fail'); });
+    return;
+  }
+  const ready = shareCache.key === JSON.stringify(me) + url && shareCache.full;
+  if (!ready) {
+    // 아직 이미지가 준비 안 됨: 만들어서 시트로 보여줌
+    prepareShareFiles(me, url).then(() => openShareSheet(shareCache.fullUrl, 'unsupported'));
+    return;
+  }
+  // 클릭 직후 바로 공유창 열기
+  shareFileNow(shareCache.full, me.n + ' 명함', shareText(me)).then((r) => {
+    if (r === 'unsupported' || r === 'fail') openShareSheet(shareCache.fullUrl, r);
+  });
 }
 
 /* ---------- 4. QR ---------- */
@@ -194,17 +219,21 @@ function bindSnap() {
     show('sent');
     setTimeout(() => openSms(entry.p, $('#snap-msg').value), 250);
   });
-  $('#btn-snap-share').addEventListener('click', async () => {
+  $('#btn-snap-share').addEventListener('click', () => {
     const entry = snapEntry();
     if (!entry) return;
     addToBook(entry);
     const me = getMe();
-    const c = document.createElement('canvas');
-    drawCard(c, me, { url: myUrl() });
-    const r = await shareImage(c, me, myUrl(), $('#snap-msg').value);
-    $('#sent-title').textContent = entry.n + '님을 명함첩에 저장했어요';
-    $('#sent-sub').textContent = r === 'downloaded' ? '이미지를 저장했어요. 카톡이나 문자에 첨부해 보내 주세요' : '공유창에서 받을 사람을 골랐는지 확인해 주세요';
-    show('sent');
+    const done = () => {
+      $('#sent-title').textContent = entry.n + '님을 명함첩에 저장했어요';
+      $('#sent-sub').textContent = '공유창에서 받을 사람을 골랐는지 확인해 주세요';
+      show('sent');
+    };
+    if (!shareCache.full) { prepareShareFiles(me, myUrl()).then(() => openShareSheet(shareCache.fullUrl, 'unsupported')); return; }
+    shareFileNow(shareCache.full, me.n + ' 명함', $('#snap-msg').value).then((r) => {
+      if (r === 'unsupported' || r === 'fail') openShareSheet(shareCache.fullUrl, r);
+      else if (r === 'shared') done();
+    });
   });
   $('#btn-sent-again').addEventListener('click', () => show('snap'));
 }
@@ -239,6 +268,7 @@ function init() {
   bindForm();
   bindHome();
   bindSnap();
+  bindShareSheet();
   $('#btn-style-next').addEventListener('click', openForm);
   $all('[data-go]').forEach((b) => b.addEventListener('click', () => show(b.getAttribute('data-go'))));
 

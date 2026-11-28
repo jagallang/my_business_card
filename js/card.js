@@ -93,12 +93,16 @@ function bind() {
     $('#btn-add-book').disabled = true;
   });
 
-  $('#btn-save-img').addEventListener('click', async () => {
-    await ensureFonts();
-    const c = $('#img-canvas');
-    drawCard(c, card, { url: location.href });
-    const r = await shareImage(c, card, location.href, card.n + ' 명함');
-    if (r === 'downloaded') toast('이미지를 저장했어요');
+  prepareShareFiles(card, location.href); // 미리 만들어 두기
+  $('#btn-save-img').addEventListener('click', () => {
+    const fallback = () => {
+      if (!shareCache.fullUrl) return;
+      const w = window.open();
+      if (w) { w.document.write('<title>명함 이미지</title><meta name="viewport" content="width=device-width"><p style="font-family:sans-serif">이미지를 길게 눌러 저장하세요</p><img src="' + shareCache.fullUrl + '" style="width:100%">'); }
+      else downloadBlob(shareCache.full, shareCache.full.name);
+    };
+    if (!shareCache.full) { prepareShareFiles(card, location.href).then(fallback); return; }
+    shareFileNow(shareCache.full, card.n + ' 명함', card.n + ' 명함').then((r) => { if (r === 'unsupported' || r === 'fail') fallback(); });
   });
 }
 

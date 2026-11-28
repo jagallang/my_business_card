@@ -102,6 +102,10 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .note.mint { background: var(--mint-soft); color: var(--mint-ink); font-weight: 700; }
 .foot { font-size: 12px; color: var(--muted); text-align: center; line-height: 1.6; }
 
+.sheet-bg { position: fixed; inset: 0; background: rgba(14,13,24,.5); display: flex; align-items: flex-end; justify-content: center; z-index: 40; }
+.sheet { width: 100%; max-width: 480px; background: var(--bg); border-radius: 26px 26px 0 0; padding: 10px 20px 28px; display: flex; flex-direction: column; gap: 12px; animation: rise .25s ease; max-height: 92vh; overflow: auto; }
+.sheet .grab { width: 40px; height: 5px; border-radius: 5px; background: #C8C6DA; align-self: center; }
+.sheet img { -webkit-touch-callout: default; user-select: auto; }
 #toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 14px; font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none; transition: all .25s ease; z-index: 50; max-width: 90vw; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 

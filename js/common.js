@@ -349,6 +349,34 @@ function initKakao() {
     return window.Kakao.isInitialized();
   } catch (e) { return false; }
 }
+/* 공유용 이미지 파일을 미리 만들어 둠 (버튼을 누른 순간 바로 공유창을 열어야 iPhone 등에서 막히지 않음) */
+const shareCache = { key: '', thumb: null, full: null, thumbUrl: '', fullUrl: '' };
+async function prepareShareFiles(card, url) {
+  const key = JSON.stringify(card) + url;
+  if (shareCache.key === key && shareCache.full) return shareCache;
+  await ensureFonts();
+  const t = document.createElement('canvas');
+  drawCard(t, card, { noQr: true });
+  const f = document.createElement('canvas');
+  drawCard(f, card, { url: url });
+  shareCache.thumb = await canvasToFile(t, (card.n || 'card') + '_명함.png');
+  shareCache.full = await canvasToFile(f, (card.n || 'card') + '_명함.png');
+  shareCache.thumbUrl = t.toDataURL('image/png');
+  shareCache.fullUrl = f.toDataURL('image/png');
+  shareCache.key = key;
+  return shareCache;
+}
+/* 클릭 직후 곧바로 호출해야 함. 결과: shared / cancel / fail / unsupported */
+function shareFileNow(file, title, text) {
+  try {
+    if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+      return navigator.share({ files: [file], title: title, text: text })
+        .then(() => 'shared', (e) => (e && e.name === 'AbortError' ? 'cancel' : 'fail'));
+    }
+  } catch (e) { return Promise.resolve('fail'); }
+  return Promise.resolve('unsupported');
+}
+
 /* 내 명함 이미지를 카카오에 올려 썸네일로 쓰고, 긴 링크는 버튼 뒤에 숨김 */
 async function shareKakao(card, url, fallbackText) {
   const thumb = document.createElement('canvas');
