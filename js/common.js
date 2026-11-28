@@ -99,15 +99,51 @@ function decodeCard(str) {
     return card && card.n ? cleanCard(card) : null;
   } catch (e) { return null; }
 }
+/* 짧은 형식: 키 이름 없이 배열로, 전화번호는 숫자만, 디자인·색은 한 글자 코드 */
+const D_CODE = { classic: 'c', band: 'b', minimal: 'm' };
+const K_CODE = { violet: 'v', navy: 'n', sky: 's', mint: 'm', coral: 'o', red: 'r', pink: 'p', yellow: 'y', black: 'k' };
+function rev(o) { const r = {}; Object.keys(o).forEach((k) => { r[o[k]] = k; }); return r; }
+const D_FROM = rev(D_CODE), K_FROM = rev(K_CODE);
+function b64urlFromBytes(bytes) {
+  let bin = '';
+  bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function bytesFromB64url(str) {
+  let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (b64.length % 4) b64 += '=';
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+function encodeCompact(card) {
+  const c = cleanCard(card);
+  const arr = [c.n || '', (c.p || '').replace(/\D/g, ''), c.c || '', c.t || '', c.e || '', c.i || '', (D_CODE[c.s] || 'c') + (K_CODE[c.k] || 'v')];
+  while (arr.length > 2 && arr[arr.length - 2] === '') arr.splice(arr.length - 2, 1); // 뒤쪽 빈 칸 생략
+  return b64urlFromBytes(new TextEncoder().encode(JSON.stringify(arr)));
+}
+function decodeCompact(str) {
+  try {
+    const arr = JSON.parse(new TextDecoder().decode(bytesFromB64url(str)));
+    if (!Array.isArray(arr) || !arr[0]) return null;
+    const code = arr[arr.length - 1] || 'cv';
+    const fields = arr.slice(0, -1);
+    const card = { n: fields[0], p: formatPhone(fields[1] || ''), c: fields[2], t: fields[3], e: fields[4], i: fields[5], s: D_FROM[code.charAt(0)] || 'classic', k: K_FROM[code.charAt(1)] || 'violet' };
+    return cleanCard(card);
+  } catch (e) { return null; }
+}
 function cardUrl(card) {
   const u = new URL('card.html', location.href);
   u.search = '';
-  u.hash = 'd=' + encodeCard(card);
+  u.hash = 'c=' + encodeCompact(card);
   return u.toString();
 }
 function cardFromHash() {
-  const m = location.hash.match(/d=([A-Za-z0-9_-]+)/);
-  return m ? decodeCard(m[1]) : null;
+  const c = location.hash.match(/[#&]c=([A-Za-z0-9_-]+)/);
+  if (c) return decodeCompact(c[1]);
+  const d = location.hash.match(/d=([A-Za-z0-9_-]+)/);
+  return d ? decodeCard(d[1]) : null;
 }
 
 /* ---------- 문자 링크 (iPhone / 안드로이드 형식이 다름) ---------- */
@@ -303,6 +339,45 @@ function drawCard(canvas, card, opts) {
 }
 function canvasToFile(canvas, filename) {
   return new Promise((resolve) => canvas.toBlob((b) => resolve(new File([b], filename, { type: 'image/png' })), 'image/png'));
+}
+
+/* ---------- 카카오톡 공유 (JavaScript 키가 있을 때) ---------- */
+function initKakao() {
+  try {
+    if (typeof KAKAO_JS_KEY === 'undefined' || !KAKAO_JS_KEY || !window.Kakao) return false;
+    if (!window.Kakao.isInitialized()) window.Kakao.init(KAKAO_JS_KEY);
+    return window.Kakao.isInitialized();
+  } catch (e) { return false; }
+}
+/* 내 명함 이미지를 카카오에 올려 썸네일로 쓰고, 긴 링크는 버튼 뒤에 숨김 */
+async function shareKakao(card, url, fallbackText) {
+  const thumb = document.createElement('canvas');
+  drawCard(thumb, card, { noQr: true });
+  if (initKakao()) {
+    try {
+      const file = await canvasToFile(thumb, 'card.png');
+      const up = await window.Kakao.Share.uploadImage({ file: [file] });
+      const img = up && up.infos && up.infos.original && up.infos.original.url;
+      if (!img) throw new Error('upload failed');
+      const role = [card.c, card.t].filter(Boolean).join(' ');
+      window.Kakao.Share.sendDefault({
+        objectType: 'feed',
+        content: {
+          title: card.n + (role ? ' · ' + role : '') + ' 명함',
+          description: card.i || '눌러서 명함을 보고 연락처에 저장하세요',
+          imageUrl: img,
+          imageWidth: 1050,
+          imageHeight: 600,
+          link: { mobileWebUrl: url, webUrl: url }
+        },
+        buttons: [{ title: '명함 보기 · 연락처 저장', link: { mobileWebUrl: url, webUrl: url } }]
+      });
+      return 'kakao';
+    } catch (e) {
+      console.warn('카카오 공유 실패, 기본 공유로 전환', e);
+    }
+  }
+  return shareImage(thumb, card, url, fallbackText);
 }
 
 /* ---------- 공유 ---------- */

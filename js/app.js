@@ -129,6 +129,11 @@ function renderHome() {
 function bindHome() {
   $('#btn-edit').addEventListener('click', () => { const me = getMe() || {}; app.pickedDesign = me.s || 'classic'; app.pickedColor = me.k || 'violet'; openForm(); });
   $('#event-input').addEventListener('change', (e) => setEvent(e.target.value.trim()));
+  $('#btn-share-kakao').addEventListener('click', async () => {
+    const me = getMe();
+    const r = await shareKakao(me, myUrl(), shareText(me));
+    if (r === 'downloaded') toast('이 브라우저는 바로 공유가 안 돼서 이미지를 저장했어요');
+  });
   $('#btn-share-img').addEventListener('click', async () => {
     const me = getMe();
     const r = await shareImage($('#home-card'), me, myUrl(), shareText(me));

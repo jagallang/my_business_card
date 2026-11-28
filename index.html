@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FAFAFD">
 <title>마이비지니스카드 · 30초 만에 내 명함</title>
+<meta name="description" content="디자인 고르고 이름·번호만 넣으면 QR 명함 완성. 설치 없이 바로 주고받으세요.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="마이비지니스카드">
+<meta property="og:title" content="마이비지니스카드 · 30초 만에 내 명함">
+<meta property="og:description" content="디자인 고르고 이름·번호만 넣으면 QR 명함 완성. 설치 없이 바로 주고받으세요.">
+<meta property="og:image" content="https://jagallang.github.io/my_business_card/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://jagallang.github.io/my_business_card/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
@@ -64,14 +75,15 @@
     <canvas id="home-card" class="card-img" width="1050" height="600" aria-label="내 명함 이미지"></canvas>
     <label class="field">오늘 행사 (명함첩에 함께 기록돼요)<input id="event-input" placeholder="예: 판교 스타트업 밋업 #12"></label>
     <div class="stack">
-      <button class="btn p" id="btn-share-img">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"/></svg>
-        명함 이미지로 보내기
+      <button class="btn k" id="btn-share-kakao">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.5c-5 0-9 3.1-9 7 0 2.5 1.7 4.7 4.2 5.9l-.9 3.4c-.1.3.3.6.6.4l4-2.6c.4 0 .7.1 1.1.1 5 0 9-3.1 9-7s-4-7.2-9-7.2z"/></svg>
+        카톡으로 명함 보내기
       </button>
       <div class="grid2">
         <button class="btn s sm" id="btn-show-qr">QR 보여주기</button>
-        <button class="btn k sm" id="btn-share-link">링크 공유</button>
+        <button class="btn s sm" id="btn-share-img">이미지 공유</button>
       </div>
+      <button class="btn ghost" id="btn-share-link">링크 복사·공유</button>
     </div>
     <button class="tile" id="btn-go-snap">
       <span class="ic" style="background:var(--coral);color:#3B1406">
@@ -162,6 +174,8 @@
   </section>
 
 </main>
+<script src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.1/kakao.min.js" crossorigin="anonymous" defer></script>
+<script src="js/config.js"></script>
 <script src="js/vendor/qrcode.js"></script>
 <script src="js/common.js"></script>
 <script src="js/app.js"></script>
