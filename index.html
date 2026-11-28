@@ -38,6 +38,7 @@
     <div class="style-pick" id="style-list"></div>
     <div class="spacer"></div>
     <button class="btn p" id="btn-style-next">이 디자인으로 만들기</button>
+    <button class="btn ghost" id="btn-style-home" data-go="home" hidden>내 명함으로 돌아가기</button>
   </section>
 
   <!-- 2. 정보 입력 -->
@@ -46,7 +47,7 @@
       <button class="iconbtn" id="btn-form-back" aria-label="디자인 다시 고르기">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
       </button>
-      <span class="pill"><span class="dot"></span>내 명함 만들기</span>
+      <span class="pill"><span class="dot"></span><span id="form-title">내 명함 만들기</span></span>
       <span style="width:40px"></span>
     </div>
     <canvas id="form-preview" class="card-img" width="1050" height="600" aria-label="명함 미리보기"></canvas>
@@ -64,15 +65,19 @@
     </form>
     <div class="spacer"></div>
     <button class="btn p" id="btn-form-done">완성하기</button>
+    <button class="btn ghost" id="btn-form-cancel" hidden>수정 취소</button>
   </section>
 
   <!-- 3. 내 명함 (홈) -->
   <section class="view" id="v-home" hidden>
     <div class="topbar">
       <span class="logo" aria-label="마이비지니스카드"><svg class="logo-mark" width="30" height="22" viewBox="0 0 30 22" aria-hidden="true"><rect x="0" y="0" width="30" height="22" rx="6" fill="#5B4CFF"/><rect x="5" y="6" width="9" height="3" rx="1.5" fill="#fff"/><rect x="5" y="12" width="14" height="2.4" rx="1.2" fill="#C9C3FF"/><circle cx="23" cy="15" r="3" fill="#FEE500"/></svg><span class="logo-text">마이비지니스<b>카드</b></span></span>
-      <button class="iconbtn" id="btn-edit" style="width:auto;padding:0 14px">수정</button>
+      <button class="iconbtn" id="btn-edit" style="width:auto;padding:0 14px;gap:6px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.5-1 10-10-3.5-3.5-10 10z"/><path d="M13.5 6.5l3.5 3.5"/></svg>수정</button>
     </div>
-    <canvas id="home-card" class="card-img" width="1050" height="600" aria-label="내 명함 이미지"></canvas>
+    <div class="card-wrap">
+      <canvas id="home-card" class="card-img" width="1050" height="600" aria-label="내 명함 이미지"></canvas>
+      <button class="edit-fab" id="btn-edit-fab" aria-label="명함 수정"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4.5-1 10-10-3.5-3.5-10 10z"/><path d="M13.5 6.5l3.5 3.5"/></svg><span>내용·색 수정</span></button>
+    </div>
     <label class="field">오늘 행사 (명함첩에 함께 기록돼요)<input id="event-input" placeholder="예: 판교 스타트업 밋업 #12"></label>
     <div class="stack">
       <button class="btn k" id="btn-share-kakao">

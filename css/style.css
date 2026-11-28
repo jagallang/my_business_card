@@ -61,6 +61,9 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .check input { width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--violet); flex-shrink: 0; }
 
 .card-img { width: 100%; height: auto; display: block; border-radius: 20px; box-shadow: 0 12px 30px rgba(23,21,43,.14); }
+.card-wrap { position: relative; }
+.edit-fab { position: absolute; right: 12px; top: 12px; display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px; border-radius: 999px; border: 0; background: rgba(255,255,255,.94); color: var(--ink); font-size: 13px; font-weight: 800; box-shadow: 0 4px 12px rgba(23,21,43,.18); }
+#home-card { cursor: pointer; }
 .style-pick { display: flex; flex-direction: column; gap: 12px; }
 .style-opt { padding: 8px; border: 3px solid transparent; border-radius: 26px; background: transparent; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .style-opt.on { border-color: var(--violet); }

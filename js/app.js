@@ -65,13 +65,18 @@ function renderStylePick() {
     list.appendChild(btn);
   });
   swatchRow($('#style-swatches'), app.pickedColor, (k) => { app.pickedColor = k; renderStylePick(); });
+  $('#btn-style-home').hidden = !getMe();
   $('#style-color-name').textContent = COLORS[app.pickedColor].label;
 }
 
 /* ---------- 2. 정보 입력 ---------- */
 function openForm() {
   const me = getMe();
+  app.editing = !!me;
   app.draft = Object.assign({}, me || {}, { s: app.pickedDesign, k: app.pickedColor });
+  $('#form-title').textContent = me ? '명함 수정' : '내 명함 만들기';
+  $('#btn-form-done').textContent = me ? '수정 완료' : '완성하기';
+  $('#btn-form-cancel').hidden = !me;
   const form = $('#card-form');
   ['n', 'p', 'c', 't', 'e', 'i'].forEach((k) => { form.elements[k].value = app.draft[k] || ''; });
   renderSwatches();
@@ -102,6 +107,7 @@ function bindForm() {
   form.addEventListener('submit', (e) => { e.preventDefault(); finishForm(); });
   $('#btn-form-done').addEventListener('click', finishForm);
   $('#btn-form-back').addEventListener('click', () => { renderStylePick(); show('style'); });
+  $('#btn-form-cancel').addEventListener('click', () => show('home'));
 }
 function finishForm() {
   const form = $('#card-form');
@@ -109,7 +115,7 @@ function finishForm() {
   if (!d.n) { toast('이름을 넣어 주세요'); form.elements.n.focus(); return; }
   if ((d.p || '').replace(/\D/g, '').length < 9) { toast('휴대폰 번호를 확인해 주세요'); form.elements.p.focus(); return; }
   setMe(cleanCard(d));
-  toast('명함이 완성됐어요');
+  toast(app.editing ? '명함을 수정했어요' : '명함이 완성됐어요');
   show('home');
 }
 
@@ -128,7 +134,10 @@ function renderHome() {
   $('#book-count').textContent = String(getBook().length);
 }
 function bindHome() {
-  $('#btn-edit').addEventListener('click', () => { const me = getMe() || {}; app.pickedDesign = me.s || 'classic'; app.pickedColor = me.k || 'violet'; openForm(); });
+  const edit = () => { const me = getMe() || {}; app.pickedDesign = me.s || 'classic'; app.pickedColor = me.k || 'violet'; openForm(); };
+  $('#btn-edit').addEventListener('click', edit);
+  $('#btn-edit-fab').addEventListener('click', edit);
+  $('#home-card').addEventListener('click', edit);
   $('#event-input').addEventListener('change', (e) => setEvent(e.target.value.trim()));
   $('#btn-share-kakao').addEventListener('click', () => shareMyCard(true));
   $('#btn-share-img').addEventListener('click', () => shareMyCard(false));
