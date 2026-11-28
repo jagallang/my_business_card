@@ -107,7 +107,7 @@ function finishForm() {
 function myUrl() { return cardUrl(getMe()); }
 function shareText(me) {
   const ev = getEvent();
-  return '안녕하세요, ' + (ev ? '오늘 ' + ev + '에서 ' : '') + '만난 ' + me.n + '입니다. 누르면 제 명함이 저장돼요: ' + cardUrl(me);
+  return '안녕하세요, ' + (ev ? '오늘 ' + ev + '에서 만난 ' : '') + me.n + '입니다. 누르면 제 명함이 저장돼요: ' + cardUrl(me);
 }
 function renderHome() {
   const me = getMe();
@@ -125,11 +125,7 @@ function bindHome() {
   $('#event-input').addEventListener('change', (e) => setEvent(e.target.value.trim()));
   $('#btn-share-kakao').addEventListener('click', () => shareMyCard(true));
   $('#btn-share-img').addEventListener('click', () => shareMyCard(false));
-  $('#btn-share-link').addEventListener('click', async () => {
-    const me = getMe();
-    const r = await shareLink(me, myUrl(), shareText(me).replace(/:\s*https?:\S+$/, ''));
-    if (r === 'copied') toast('링크를 복사했어요');
-  });
+  $('#btn-share-link').addEventListener('click', shareMyLink);
   $('#btn-show-qr').addEventListener('click', () => show('qr'));
   $('#btn-go-snap').addEventListener('click', () => show('snap'));
   $('#btn-go-book').addEventListener('click', () => show('book'));
@@ -147,11 +143,28 @@ function bindShareSheet() {
   $('#sheet-copy').addEventListener('click', async () => { await copyText(myUrl()); toast('링크를 복사했어요'); });
   $('#sheet-sms').addEventListener('click', () => openSms('', shareText(getMe())));
 }
+/* 링크로 공유: 카톡이 링크를 읽어 썸네일(og 이미지) 카드를 만들어 줌 */
+function shareMyLink() {
+  const me = getMe();
+  const url = myUrl();
+  const text = shareText(me).replace(/:\s*https?:\S+$/, '');
+  if (navigator.share) {
+    navigator.share({ title: me.n + ' 명함', text: text, url: url }).then(() => {}, (e) => {
+      if (!e || e.name !== 'AbortError') copyText(text + ' ' + url).then(() => toast('링크를 복사했어요. 카톡 대화창에 붙여넣어 주세요'));
+    });
+    return;
+  }
+  copyText(text + ' ' + url).then(() => toast('링크를 복사했어요. 카톡 대화창에 붙여넣어 주세요'));
+}
 function shareMyCard(viaKakao) {
   const me = getMe();
   const url = myUrl();
-  // 카카오 키가 설정돼 있으면 카카오 공유(내 명함 썸네일 + 버튼)
-  if (viaKakao && initKakao() && shareKakaoNow(me, url) === 'kakao') return;
+  if (viaKakao) {
+    // 카카오 키가 있으면 내 명함 이미지를 썸네일로 한 카카오 메시지, 없으면 링크 공유(og 썸네일)
+    if (initKakao() && shareKakaoNow(me, url) === 'kakao') return;
+    shareMyLink();
+    return;
+  }
   const ready = shareCache.key === JSON.stringify(me) + url && shareCache.full;
   if (!ready) {
     // 아직 이미지가 준비 안 됨: 만들어서 시트로 보여줌
