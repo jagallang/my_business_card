@@ -56,9 +56,10 @@ function bind() {
     downloadVcf(card, location.href);
     const n = $('#saved-note');
     n.hidden = false;
-    n.textContent = isIOS()
-      ? '연락처 화면이 뜨면 [새로운 연락처 생성]을 눌러 주세요'
-      : '내려받은 연락처 파일을 열고 [저장]을 눌러 주세요';
+    n.textContent = (isIOS()
+      ? '연락처 화면이 뜨면 [새로운 연락처 생성]을 눌러 주세요.'
+      : '내려받은 연락처 파일을 열고 [저장]을 눌러 주세요.')
+      + (isKakaoInApp() ? ' 카톡 안에서 저장이 안 되면 위 휴대폰 번호를 눌러 전화 앱에서 [연락처에 추가]를 눌러 주세요.' : '');
     $('#btn-save').textContent = '연락처 파일 다시 받기';
   });
 
@@ -110,10 +111,12 @@ function init() {
   card = cardFromHash();
   if (!card) { $('#v-bad').hidden = false; return; }
   $('#v-card').hidden = false;
+  /* 바깥 브라우저 전환은 다음 단계에서 적용 (지금은 카톡 안에서만 사용)
   if (isKakaoInApp()) {
     $('#kakao-note').hidden = false;
     $('#kakao-open-ext').href = openExternalHref(location.href);
   }
+  */
   renderCard();
   bind();
 }
