@@ -136,7 +136,7 @@ function decodeCompact(str) {
 /* 카톡 등은 '#' 앞 주소 단위로 미리보기를 저장함. 썸네일을 바꾸면 이 숫자를 올려 새로 읽게 함 */
 const SHARE_VERSION = '3';
 /* ---------- 짧은 링크 형식 (#4...) ----------
-   소개글은 링크에 넣지 않음. 한글 1글자=2바이트, 전화번호는 숫자 2개=1바이트로 압축 */
+   한글 1글자=2바이트, 전화번호는 숫자 2개=1바이트로 압축 */
 const D_LIST = ['classic', 'band', 'minimal'];
 const K_LIST = ['violet', 'navy', 'sky', 'mint', 'coral', 'red', 'pink', 'yellow', 'black'];
 function packText(str, out) {
@@ -165,7 +165,7 @@ function encodeShort(card) {
   const nib = (c.p || '').replace(/[^\d+]/g, '').split('').map((d) => (d === '+' ? 10 : +d));
   nib.push(15); if (nib.length % 2) nib.push(15);
   for (let j = 0; j < nib.length; j += 2) out.push(nib[j] * 16 + nib[j + 1]);
-  const f = [c.n || '', c.c || '', c.t || '', c.e || ''];
+  const f = [c.n || '', c.c || '', c.t || '', c.e || '', c.i || ''];
   while (f.length > 1 && f[f.length - 1] === '') f.pop();
   f.forEach((t, j) => { if (j) out.push(0x1F); packText(t, out); });
   return b64urlFromBytes(new Uint8Array(out));
@@ -184,7 +184,7 @@ function decodeShort(str) {
     }
     const f = unpackText(b, j).split('\x1f');
     if (!f[0]) return null;
-    return cleanCard({ n: f[0], p: formatPhone(p), c: f[1] || '', t: f[2] || '', e: f[3] || '', i: '', s, k });
+    return cleanCard({ n: f[0], p: formatPhone(p), c: f[1] || '', t: f[2] || '', e: f[3] || '', i: f[4] || '', s, k });
   } catch (e) { return null; }
 }
 function cardUrl(card) {
