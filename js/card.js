@@ -84,7 +84,7 @@ function showImageBox(msg) {
 }
 function saveImage() {
   if (!shareCache.full) { prepareShareFiles(card, location.href).then(() => showImageBox()); return; }
-  const name = (card.n || 'card') + '_명함.png';
+  const name = cardFileName(card, 'png');
   if (isAndroid()) {
     downloadBlob(shareCache.full, name);
     toast('명함 이미지를 저장했어요');

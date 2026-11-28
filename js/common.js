@@ -193,9 +193,14 @@ function makeVcf(card, url) {
   lines.push('END:VCARD');
   return lines.join('\r\n') + '\r\n';
 }
+/* 파일 이름: 이름_전화번호_명함 (파일 이름에 못 쓰는 글자는 뺌) */
+function cardFileName(card, ext) {
+  const base = [card.n || '명함', card.p || ''].filter(Boolean).join('_') + '_명함';
+  return base.replace(/[\\/:*?"<>|\s]+/g, '_').replace(/_+/g, '_') + '.' + ext;
+}
 function downloadVcf(card, url) {
   const blob = new Blob([makeVcf(card, url)], { type: 'text/vcard;charset=utf-8' });
-  downloadBlob(blob, (card.n || 'contact') + '.vcf');
+  downloadBlob(blob, cardFileName(card, 'vcf'));
 }
 function downloadBlob(blob, filename) {
   const a = document.createElement('a');
@@ -373,8 +378,8 @@ async function prepareShareFiles(card, url) {
   drawCard(t, card, { noQr: true });
   const f = document.createElement('canvas');
   drawCard(f, card, { url: url });
-  shareCache.thumb = await canvasToFile(t, (card.n || 'card') + '_명함.png');
-  shareCache.full = await canvasToFile(f, (card.n || 'card') + '_명함.png');
+  shareCache.thumb = await canvasToFile(t, cardFileName(card, 'png'));
+  shareCache.full = await canvasToFile(f, cardFileName(card, 'png'));
   shareCache.thumbUrl = t.toDataURL('image/png');
   shareCache.fullUrl = f.toDataURL('image/png');
   shareCache.key = key;
