@@ -74,6 +74,30 @@ function copyPhone() {
   if (!navigator.clipboard) { $('#copy-fallback-num').textContent = card.p; $('#copy-fallback').hidden = false; }
 }
 
+/* 명함 이미지 저장: 안드로이드는 바로 파일 저장, iPhone은 공유창의 [이미지 저장], 안 되면 길게 눌러 저장 */
+function showImageBox(msg) {
+  if (!shareCache.fullUrl) return;
+  $('#img-box-img').src = shareCache.fullUrl;
+  $('#img-box-msg').innerHTML = msg || '이미지를 <b>길게 눌러</b> 저장하세요';
+  $('#img-box').hidden = false;
+  setTimeout(() => $('#img-box').scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+}
+function saveImage() {
+  if (!shareCache.full) { prepareShareFiles(card, location.href).then(() => showImageBox()); return; }
+  const name = (card.n || 'card') + '_명함.png';
+  if (isAndroid()) {
+    downloadBlob(shareCache.full, name);
+    toast('명함 이미지를 저장했어요');
+    showImageBox('갤러리나 다운로드 폴더에 저장됐어요. 안 보이면 이미지를 <b>길게 눌러</b> 저장하세요');
+    return;
+  }
+  // iPhone 등: 공유창에서 [이미지 저장]
+  shareFileNow(shareCache.full, card.n + ' 명함', '').then((r) => {
+    if (r === 'shared') toast('저장했어요');
+    else if (r === 'unsupported' || r === 'fail') showImageBox('이미지를 <b>길게 눌러</b> [사진 앱에 저장]을 누르세요');
+  });
+}
+
 function bind() {
   $('#btn-copy-phone').addEventListener('click', copyPhone);
   const inline = $('#btn-copy-inline');
@@ -130,16 +154,7 @@ function bind() {
   });
 
   prepareShareFiles(card, location.href); // 미리 만들어 두기
-  $('#btn-save-img').addEventListener('click', () => {
-    const fallback = () => {
-      if (!shareCache.fullUrl) return;
-      $('#img-box-img').src = shareCache.fullUrl;
-      $('#img-box').hidden = false;
-      setTimeout(() => $('#img-box').scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
-    };
-    if (!shareCache.full) { prepareShareFiles(card, location.href).then(fallback); return; }
-    shareFileNow(shareCache.full, card.n + ' 명함', card.n + ' 명함').then((r) => { if (r === 'unsupported' || r === 'fail') fallback(); });
-  });
+  $('#btn-save-img').addEventListener('click', saveImage);
 }
 
 function init() {

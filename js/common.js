@@ -156,6 +156,7 @@ function smsHref(phone, body) {
   return 'sms:' + num + sep + 'body=' + encodeURIComponent(body);
 }
 function openSms(phone, body) { location.href = smsHref(phone, body); }
+function isAndroid() { return /Android/i.test(navigator.userAgent); }
 function isKakaoInApp() { return /KAKAOTALK/i.test(navigator.userAgent); }
 function openExternalHref(url) { return 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url); }
 function formatPhone(v) {
