@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QR 찍고 내 명함 만들기</title>
+<title>마이비지니스카드 · QR 찍고 내 명함 만들기</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800&display=swap">
@@ -19,6 +19,10 @@
   h1 { margin: 0; font-size: clamp(32px, 7vh, 88px); font-weight: 800; line-height: 1.2; letter-spacing: -1px; }
   ol { margin: 0; padding-left: 1.2em; font-size: clamp(16px, 3vh, 34px); line-height: 1.7; color: #E6E4FF; }
   .url { font-size: clamp(14px, 2.4vh, 28px); font-weight: 700; color: #fff; opacity: .9; word-break: break-all; }
+  .logo { display: inline-flex; align-items: center; gap: .5em; font-weight: 800; letter-spacing: -0.3px; }
+  .logo-lg { font-size: clamp(20px, 3.6vh, 42px); }
+  .logo-lg .logo-mark { width: 1.5em; height: 1.1em; }
+  .logo-lg b { color: #FEE500; font-weight: 800; }
   .qr { background: #fff; border-radius: 4vh; padding: 3vh; position: relative; box-shadow: 0 3vh 6vh rgba(23,21,43,.3); }
   .qr canvas { width: min(62vh, 40vw); height: min(62vh, 40vw); display: block; image-rendering: pixelated; }
   @media (max-aspect-ratio: 1/1) {
@@ -35,6 +39,7 @@
 <div class="deco2" aria-hidden="true"></div>
 <div class="wrap">
   <div class="text">
+    <span class="logo logo-lg" aria-label="마이비지니스카드"><svg class="logo-mark" width="30" height="22" viewBox="0 0 30 22" aria-hidden="true"><rect x="0" y="0" width="30" height="22" rx="6" fill="#fff"/><rect x="5" y="6" width="9" height="3" rx="1.5" fill="#5B4CFF"/><rect x="5" y="12" width="14" height="2.4" rx="1.2" fill="#C9C3FF"/><circle cx="23" cy="15" r="3" fill="#FEE500"/></svg><span class="logo-text">마이비지니스<b>카드</b></span></span>
     <span class="kicker">지금 바로 써 보세요 · 설치 없음</span>
     <h1>QR 찍고<br>30초 만에 내 명함</h1>
     <ol>

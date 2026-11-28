@@ -7,7 +7,7 @@ function samePhone(a, b) { return !!a && !!b && a.replace(/\D/g, '') === b.repla
 
 function renderCard() {
   const st = STYLES[card.s] || STYLES.violet;
-  document.title = card.n + ' 명함';
+  document.title = card.n + ' 명함 · 마이비지니스카드';
   const hero = $('#hero');
   hero.style.background = st.bg;
   hero.style.color = st.fg;

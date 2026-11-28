@@ -247,6 +247,14 @@ function drawCard(canvas, card, opts) {
     if (st.border) { ctx.strokeStyle = st.border; ctx.lineWidth = 3; ctx.stroke(); }
     drawQr(ctx, o.url, bx + 18, by + 18, box - 36, '#17152B');
   }
+  // 브랜드 표기
+  ctx.font = '700 18px ' + FONT;
+  ctx.fillStyle = st.sub;
+  ctx.globalAlpha = 0.85;
+  ctx.textAlign = 'right';
+  ctx.fillText('마이비지니스카드', CARD_W - pad, CARD_H - 30);
+  ctx.textAlign = 'left';
+  ctx.globalAlpha = 1;
   return canvas;
 }
 function canvasToFile(canvas, filename) {
