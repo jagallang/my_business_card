@@ -1,0 +1,314 @@
+/* 명함교환 프로토타입 공통 기능 (서버 없음) */
+'use strict';
+
+const STYLES = {
+  violet: { label: '보라', bg: '#5B4CFF', fg: '#FFFFFF', sub: '#E6E4FF', accent: '#FFFFFF', badgeBg: '#FFFFFF', badgeFg: '#5B4CFF', deco: 'rgba(255,255,255,0.12)' },
+  white: { label: '화이트', bg: '#FFFFFF', fg: '#17152B', sub: '#55526B', accent: '#FF7A59', badgeBg: '#17152B', badgeFg: '#FFFFFF', deco: 'rgba(255,122,89,0.16)', border: '#E2E0EE' },
+  black: { label: '블랙', bg: '#17152B', fg: '#FFFFFF', sub: '#C8C6DA', accent: '#FEE500', badgeBg: '#FEE500', badgeFg: '#17152B', deco: 'rgba(254,229,0,0.14)' }
+};
+
+const SAMPLE_CARD = { n: '홍길동', t: '대표', c: '루프랩', p: '010-1234-5678', e: 'hong@looplab.example', i: '중소 제조공장 재고를 AI로 예측합니다', s: 'violet' };
+
+const KEYS = { me: 'mh.me', book: 'mh.book', event: 'mh.event' };
+
+/* ---------- 저장소 (이 폰 브라우저에만) ---------- */
+const store = {
+  get(key, fallback) {
+    try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch (e) { return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; }
+  }
+};
+
+function getMe() { return store.get(KEYS.me, null); }
+function setMe(card) { return store.set(KEYS.me, card); }
+function getBook() { return store.get(KEYS.book, []); }
+function addToBook(entry) {
+  const book = getBook();
+  const id = entry.id || ('c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6));
+  const dupe = entry.p ? book.findIndex((b) => b.p && b.p.replace(/\D/g, '') === entry.p.replace(/\D/g, '')) : -1;
+  const item = Object.assign({ id: id, at: Date.now(), ev: getEvent() }, entry);
+  if (dupe >= 0) book.splice(dupe, 1, Object.assign({}, book[dupe], item, { id: book[dupe].id }));
+  else book.unshift(item);
+  if (!store.set(KEYS.book, book)) {
+    // 사진 때문에 용량이 넘치면 사진 없이 저장
+    item.photo = '';
+    store.set(KEYS.book, book);
+  }
+  return item;
+}
+function removeFromBook(id) { store.set(KEYS.book, getBook().filter((b) => b.id !== id)); }
+function getEvent() { return store.get(KEYS.event, ''); }
+function setEvent(name) { store.set(KEYS.event, name); }
+
+/* ---------- 링크 안에 명함 담기 ---------- */
+function cleanCard(card) {
+  const out = {};
+  ['n', 't', 'c', 'p', 'e', 'i', 's'].forEach((k) => {
+    const v = (card[k] || '').toString().trim();
+    if (v) out[k] = v.slice(0, k === 'i' ? 80 : 60);
+  });
+  if (!STYLES[out.s]) out.s = 'violet';
+  return out;
+}
+function encodeCard(card) {
+  const bytes = new TextEncoder().encode(JSON.stringify(cleanCard(card)));
+  let bin = '';
+  bytes.forEach((b) => { bin += String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function decodeCard(str) {
+  try {
+    let b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const card = JSON.parse(new TextDecoder().decode(bytes));
+    return card && card.n ? cleanCard(card) : null;
+  } catch (e) { return null; }
+}
+function cardUrl(card) {
+  const u = new URL('card.html', location.href);
+  u.search = '';
+  u.hash = 'd=' + encodeCard(card);
+  return u.toString();
+}
+function cardFromHash() {
+  const m = location.hash.match(/d=([A-Za-z0-9_-]+)/);
+  return m ? decodeCard(m[1]) : null;
+}
+
+/* ---------- 문자 링크 (iPhone / 안드로이드 형식이 다름) ---------- */
+function isIOS() { return /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function smsHref(phone, body) {
+  const num = (phone || '').replace(/[^\d+]/g, '');
+  const sep = isIOS() ? '&' : '?';
+  return 'sms:' + num + sep + 'body=' + encodeURIComponent(body);
+}
+function openSms(phone, body) { location.href = smsHref(phone, body); }
+function formatPhone(v) {
+  const d = (v || '').replace(/\D/g, '').slice(0, 11);
+  if (d.length < 4) return d;
+  if (d.length < 8) return d.slice(0, 3) + '-' + d.slice(3);
+  if (d.length === 10) return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
+  return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+}
+function findPhone(text) {
+  const m = (text || '').match(/01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/);
+  return m ? formatPhone(m[0]) : '';
+}
+
+/* ---------- 연락처 파일 (.vcf) ---------- */
+function vcfEscape(v) { return (v || '').replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/[,;]/g, (m) => '\\' + m); }
+function makeVcf(card, url) {
+  const lines = ['BEGIN:VCARD', 'VERSION:3.0', 'N:' + vcfEscape(card.n) + ';;;;', 'FN:' + vcfEscape(card.n)];
+  if (card.c) lines.push('ORG:' + vcfEscape(card.c));
+  if (card.t) lines.push('TITLE:' + vcfEscape(card.t));
+  if (card.p) lines.push('TEL;TYPE=CELL:' + card.p);
+  if (card.e) lines.push('EMAIL;TYPE=INTERNET:' + card.e);
+  if (card.i) lines.push('NOTE:' + vcfEscape(card.i));
+  if (url) lines.push('URL:' + url);
+  lines.push('END:VCARD');
+  return lines.join('\r\n') + '\r\n';
+}
+function downloadVcf(card, url) {
+  const blob = new Blob([makeVcf(card, url)], { type: 'text/vcard;charset=utf-8' });
+  downloadBlob(blob, (card.n || 'contact') + '.vcf');
+}
+function downloadBlob(blob, filename) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+
+/* ---------- QR ---------- */
+function qrMatrix(text) {
+  const qr = qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  const n = qr.getModuleCount();
+  const rows = [];
+  for (let r = 0; r < n; r++) { const row = []; for (let c = 0; c < n; c++) row.push(qr.isDark(r, c)); rows.push(row); }
+  return rows;
+}
+function drawQr(ctx, text, x, y, size, color) {
+  const m = qrMatrix(text);
+  const n = m.length;
+  const cell = size / n;
+  ctx.fillStyle = color || '#17152B';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    if (m[r][c]) ctx.fillRect(Math.floor(x + c * cell), Math.floor(y + r * cell), Math.ceil(cell), Math.ceil(cell));
+  }
+}
+function renderQrCanvas(canvas, text, px) {
+  const size = px || 600;
+  const quiet = Math.round(size * 0.06);
+  canvas.width = size; canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, size, size);
+  drawQr(ctx, text, quiet, quiet, size - quiet * 2, '#17152B');
+}
+
+/* ---------- 명함 이미지 그리기 ---------- */
+const CARD_W = 1050, CARD_H = 600;
+const FONT = '"Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+let fontsReady = null;
+function ensureFonts() {
+  if (!fontsReady) {
+    fontsReady = (document.fonts && document.fonts.load)
+      ? Promise.all(['400', '500', '700', '800'].map((w) => document.fonts.load(w + ' 40px "Noto Sans KR"', '가나다ABC012'))).catch(() => null)
+      : Promise.resolve();
+  }
+  return fontsReady;
+}
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function fitText(ctx, text, maxW) {
+  if (!text) return '';
+  if (ctx.measureText(text).width <= maxW) return text;
+  let t = text;
+  while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+  return t + '…';
+}
+function drawCard(canvas, card, opts) {
+  const o = opts || {};
+  const st = STYLES[card.s] || STYLES.violet;
+  canvas.width = CARD_W; canvas.height = CARD_H;
+  const ctx = canvas.getContext('2d');
+  const pad = 70;
+
+  ctx.fillStyle = st.bg;
+  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  if (st.border) { ctx.strokeStyle = st.border; ctx.lineWidth = 4; ctx.strokeRect(2, 2, CARD_W - 4, CARD_H - 4); }
+
+  // 장식
+  ctx.fillStyle = st.deco;
+  if (card.s === 'white') { ctx.beginPath(); ctx.arc(CARD_W - 40, 40, 230, 0, Math.PI * 2); ctx.fill(); }
+  else if (card.s === 'black') { ctx.beginPath(); ctx.arc(60, CARD_H + 40, 260, 0, Math.PI * 2); ctx.fill(); }
+  else { ctx.beginPath(); ctx.arc(CARD_W - 60, -60, 300, 0, Math.PI * 2); ctx.fill(); }
+
+  // 이니셜 배지
+  const name = card.n || '이름';
+  roundRect(ctx, pad, pad, 96, 96, 28);
+  ctx.fillStyle = st.badgeBg; ctx.fill();
+  ctx.fillStyle = st.badgeFg;
+  ctx.font = '800 46px ' + FONT;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(name.charAt(0), pad + 48, pad + 52);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+
+  // 회사 (오른쪽 위)
+  if (card.c) {
+    ctx.font = '700 30px ' + FONT;
+    ctx.fillStyle = card.s === 'white' ? '#C2410C' : st.accent;
+    ctx.textAlign = 'right';
+    ctx.fillText(fitText(ctx, card.c, 380), CARD_W - pad, pad + 40);
+    ctx.textAlign = 'left';
+  }
+
+  const textW = (o.noQr || !o.url) ? CARD_W - pad * 2 : CARD_W - pad * 2 - 260;
+  // 이름
+  ctx.fillStyle = st.fg;
+  ctx.font = '800 68px ' + FONT;
+  ctx.fillText(fitText(ctx, name, textW), pad, 268);
+  // 직함 · 회사
+  const role = [card.c, card.t].filter(Boolean).join(' · ');
+  ctx.fillStyle = st.sub;
+  ctx.font = '500 32px ' + FONT;
+  if (role) ctx.fillText(fitText(ctx, role, textW), pad, 322);
+  // 한 줄 소개
+  if (card.i) { ctx.font = '400 27px ' + FONT; ctx.fillText(fitText(ctx, card.i, textW), pad, 374); }
+  // 연락처
+  ctx.fillStyle = st.fg;
+  ctx.font = '700 32px ' + FONT;
+  if (card.p) ctx.fillText(card.p, pad, 486);
+  ctx.fillStyle = st.sub;
+  ctx.font = '400 26px ' + FONT;
+  if (card.e) ctx.fillText(fitText(ctx, card.e, textW), pad, 532);
+
+  // QR
+  if (!o.noQr && o.url) {
+    const box = 220, bx = CARD_W - pad - box, by = CARD_H - pad - box;
+    roundRect(ctx, bx, by, box, box, 24);
+    ctx.fillStyle = '#FFFFFF'; ctx.fill();
+    if (st.border) { ctx.strokeStyle = st.border; ctx.lineWidth = 3; ctx.stroke(); }
+    drawQr(ctx, o.url, bx + 18, by + 18, box - 36, '#17152B');
+  }
+  return canvas;
+}
+function canvasToFile(canvas, filename) {
+  return new Promise((resolve) => canvas.toBlob((b) => resolve(new File([b], filename, { type: 'image/png' })), 'image/png'));
+}
+
+/* ---------- 공유 ---------- */
+async function shareImage(canvas, card, url, text) {
+  const file = await canvasToFile(canvas, (card.n || 'card') + '_명함.png');
+  const data = { files: [file], title: (card.n || '') + ' 명함', text: text || '' };
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share(data); return 'shared'; } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
+  }
+  downloadBlob(file, file.name);
+  return 'downloaded';
+}
+async function shareLink(card, url, text) {
+  if (navigator.share) {
+    try { await navigator.share({ title: (card.n || '') + ' 명함', text: text, url: url }); return 'shared'; } catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
+  }
+  await copyText(url);
+  return 'copied';
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) {
+    const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e2) { /* 무시 */ }
+    ta.remove(); return true;
+  }
+}
+
+/* ---------- 사진 줄이기 (명함첩 저장용) ---------- */
+function shrinkImage(file, maxSide) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, (maxSide || 480) / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      resolve(c.toDataURL('image/jpeg', 0.7));
+    };
+    img.onerror = () => resolve('');
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+/* ---------- 작은 도우미 ---------- */
+function $(sel, root) { return (root || document).querySelector(sel); }
+function $all(sel, root) { return Array.from((root || document).querySelectorAll(sel)); }
+let toastTimer = null;
+function toast(msg) {
+  let el = $('#toast');
+  if (!el) { el = document.createElement('div'); el.id = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+function esc(s) { return (s || '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+function timeLabel(ts) {
+  const d = new Date(ts);
+  return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+}

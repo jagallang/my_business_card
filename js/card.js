@@ -1,0 +1,108 @@
+/* 받는 사람이 여는 웹명함 (card.html) */
+'use strict';
+
+let card = null;
+
+function samePhone(a, b) { return !!a && !!b && a.replace(/\D/g, '') === b.replace(/\D/g, ''); }
+
+function renderCard() {
+  const st = STYLES[card.s] || STYLES.violet;
+  document.title = card.n + ' 명함';
+  const hero = $('#hero');
+  hero.style.background = st.bg;
+  hero.style.color = st.fg;
+  if (st.border) hero.style.border = '1px solid ' + st.border;
+  $('#hero-deco').style.background = st.deco;
+  const badge = $('#hero-badge');
+  badge.style.background = st.badgeBg;
+  badge.style.color = st.badgeFg;
+  badge.textContent = card.n.charAt(0);
+  $('#hero-name').textContent = card.n;
+  const role = $('#hero-role');
+  role.textContent = [card.c, card.t].filter(Boolean).join(' · ');
+  role.style.color = st.sub;
+  const intro = $('#hero-intro');
+  intro.textContent = card.i || '';
+  intro.hidden = !card.i;
+  intro.style.color = st.sub;
+
+  const rows = [];
+  if (card.p) rows.push('<a href="tel:' + esc(card.p.replace(/[^\d+]/g, '')) + '"><span class="k">휴대폰</span><span class="v">' + esc(card.p) + '</span></a>');
+  if (card.e) rows.push('<a href="mailto:' + esc(card.e) + '"><span class="k">이메일</span><span class="v">' + esc(card.e) + '</span></a>');
+  if (card.p) rows.push('<a href="' + esc(smsHref(card.p, '')) + '"><span class="k">문자 보내기</span><span class="v">›</span></a>');
+  $('#info-list').innerHTML = rows.join('');
+
+  $('#reply-title').textContent = card.n + '님께 내 명함 보내기';
+  $('#r-agree-text').textContent = '입력한 정보를 ' + card.n + '님에게 문자로 전달하는 데 동의해요.';
+  $('#btn-reply-send').textContent = card.n + '님께 문자로 보내기';
+
+  const me = getMe();
+  const isMine = me && samePhone(me.p, card.p);
+  $('#own-note').hidden = !isMine;
+  // 이미 내 명함이 있는 사람: 받은 명함을 명함첩에 넣을 수 있음
+  $('#btn-add-book').hidden = !me || isMine;
+  if (me && !isMine) {
+    // 회신 폼에 내 정보 미리 채우기
+    $('#r-n').value = me.n || ''; $('#r-p').value = me.p || ''; $('#r-c').value = me.c || ''; $('#r-t').value = me.t || '';
+  }
+}
+
+function bind() {
+  $('#btn-save').addEventListener('click', () => {
+    downloadVcf(card, location.href);
+    const n = $('#saved-note');
+    n.hidden = false;
+    n.textContent = isIOS()
+      ? '연락처 화면이 뜨면 [새로운 연락처 생성]을 눌러 주세요'
+      : '내려받은 연락처 파일을 열고 [저장]을 눌러 주세요';
+    $('#btn-save').textContent = '연락처 파일 다시 받기';
+  });
+
+  $('#btn-reply-open').addEventListener('click', () => {
+    $('#reply').hidden = false;
+    $('#btn-reply-open').hidden = true;
+    setTimeout(() => $('#reply').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+    if (!$('#r-n').value) $('#r-n').focus();
+  });
+
+  $('#r-p').addEventListener('input', (e) => { e.target.value = formatPhone(e.target.value); });
+  $('#r-agree').addEventListener('change', (e) => { $('#btn-reply-send').disabled = !e.target.checked; });
+
+  $('#btn-reply-send').addEventListener('click', () => {
+    const mine = cleanCard({ n: $('#r-n').value, p: formatPhone($('#r-p').value), c: $('#r-c').value, t: $('#r-t').value, s: (getMe() || {}).s || 'violet' });
+    if (!mine.n) { toast('이름을 넣어 주세요'); $('#r-n').focus(); return; }
+    if ((mine.p || '').replace(/\D/g, '').length < 10) { toast('휴대폰 번호를 확인해 주세요'); $('#r-p').focus(); return; }
+    const existing = getMe();
+    if (!existing) setMe(mine);
+    addToBook({ n: card.n, p: card.p, c: card.c, t: card.t, url: location.href, src: 'link' });
+    const body = '안녕하세요, 방금 명함 받은 ' + mine.n + '입니다. 제 명함이에요: ' + cardUrl(existing || mine);
+    $('#reply').hidden = true;
+    $('#replied').hidden = false;
+    $('#replied-note').textContent = card.n + '님 번호로 문자앱을 열었어요. 전송 버튼만 누르면 돼요.' + (existing ? '' : ' 방금 입력한 정보로 내 명함도 만들어 뒀어요.');
+    setTimeout(() => openSms(card.p, body), 200);
+  });
+
+  $('#btn-add-book').addEventListener('click', () => {
+    addToBook({ n: card.n, p: card.p, c: card.c, t: card.t, url: location.href, src: 'link' });
+    $('#btn-add-book').textContent = '명함첩에 저장했어요';
+    $('#btn-add-book').disabled = true;
+  });
+
+  $('#btn-save-img').addEventListener('click', async () => {
+    await ensureFonts();
+    const c = $('#img-canvas');
+    drawCard(c, card, { url: location.href });
+    const r = await shareImage(c, card, location.href, card.n + ' 명함');
+    if (r === 'downloaded') toast('이미지를 저장했어요');
+  });
+}
+
+function init() {
+  card = cardFromHash();
+  if (!card) { $('#v-bad').hidden = false; return; }
+  $('#v-card').hidden = false;
+  renderCard();
+  bind();
+}
+document.addEventListener('DOMContentLoaded', init);
+window.addEventListener('hashchange', () => location.reload());

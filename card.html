@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAFAFD">
+<meta name="robots" content="noindex">
+<title>명함</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="app">
+
+  <section class="view" id="v-bad" hidden>
+    <div class="spacer"></div>
+    <div class="empty">명함 정보를 읽지 못했어요.<br>링크가 잘렸을 수 있어요. 보낸 분께 다시 받아 주세요.</div>
+    <a class="btn s" href="index.html">내 명함 만들기</a>
+    <div class="spacer"></div>
+  </section>
+
+  <section class="view" id="v-card" hidden>
+    <div class="hero" id="hero">
+      <div class="deco" id="hero-deco"></div>
+      <div class="badge" id="hero-badge"></div>
+      <div class="stack" style="gap:2px">
+        <span class="nm" id="hero-name"></span>
+        <span class="role" id="hero-role"></span>
+      </div>
+      <span class="intro" id="hero-intro"></span>
+    </div>
+
+    <p class="note violet" id="own-note" hidden>내 명함이에요. 상대에게는 이렇게 보여요.</p>
+
+    <div class="info-list" id="info-list"></div>
+
+    <p class="note mint" id="saved-note" hidden></p>
+
+    <div class="stack" id="reply" hidden>
+      <h2 id="reply-title">내 명함도 보내기</h2>
+      <p class="muted">가입 없이 세 칸이면 돼요. 문자로 전달돼요.</p>
+      <div class="grid2">
+        <label class="field">이름 *<input id="r-n" autocomplete="name"></label>
+        <label class="field">휴대폰 *<input id="r-p" inputmode="tel" autocomplete="tel"></label>
+        <label class="field">회사<input id="r-c" autocomplete="organization"></label>
+        <label class="field">직함<input id="r-t" autocomplete="organization-title"></label>
+      </div>
+      <label class="check"><input type="checkbox" id="r-agree"><span><b>(필수)</b> <span id="r-agree-text">입력한 정보를 문자로 전달하는 데 동의해요.</span> 이 프로토타입은 정보를 서버에 저장하지 않아요.</span></label>
+      <button class="btn p" id="btn-reply-send" disabled>문자로 보내기</button>
+    </div>
+
+    <div class="stack" id="replied" hidden>
+      <p class="note mint" id="replied-note"></p>
+      <a class="btn s" href="index.html">방금 정보로 만든 내 명함 보기</a>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="sticky" id="actions">
+      <button class="btn p" id="btn-save">연락처에 저장</button>
+      <button class="btn s" id="btn-reply-open">내 명함도 보내기</button>
+      <button class="btn s" id="btn-add-book" hidden>내 명함첩에 저장</button>
+      <button class="btn ghost" id="btn-save-img">명함 이미지 저장</button>
+    </div>
+    <p class="foot">이 명함 정보는 링크 안에만 들어 있고 서버에 저장되지 않아요 (프로토타입)</p>
+  </section>
+
+</main>
+<canvas id="img-canvas" width="1050" height="600" hidden></canvas>
+<script src="js/vendor/qrcode.js"></script>
+<script src="js/common.js"></script>
+<script src="js/card.js"></script>
+</body>
+</html>

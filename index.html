@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAFAFD">
+<title>명함교환 프로토타입</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="app">
+
+  <!-- 1. 디자인 고르기 -->
+  <section class="view" id="v-style" hidden>
+    <div class="stack" style="gap:6px">
+      <h1>먼저 명함 디자인을<br>골라 주세요</h1>
+      <p class="muted">고른 뒤에 이름과 연락처만 넣으면 끝나요</p>
+    </div>
+    <div class="style-pick" id="style-list"></div>
+    <div class="spacer"></div>
+    <button class="btn p" id="btn-style-next">이 디자인으로 만들기</button>
+  </section>
+
+  <!-- 2. 정보 입력 -->
+  <section class="view" id="v-form" hidden>
+    <div class="topbar">
+      <button class="iconbtn" id="btn-form-back" aria-label="디자인 다시 고르기">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <span class="pill"><span class="dot"></span>내 명함 만들기</span>
+      <span style="width:40px"></span>
+    </div>
+    <canvas id="form-preview" class="card-img" width="1050" height="600" aria-label="명함 미리보기"></canvas>
+    <div class="row" style="gap:12px">
+      <span class="small" style="font-weight:700;color:var(--muted)">디자인</span>
+      <div class="swatches" id="form-swatches"></div>
+    </div>
+    <form id="card-form" class="stack" autocomplete="on" novalidate>
+      <div class="grid2">
+        <label class="field">이름 *<input name="n" required autocomplete="name" placeholder="홍길동"></label>
+        <label class="field">휴대폰 *<input name="p" required inputmode="tel" autocomplete="tel" placeholder="010-0000-0000"></label>
+        <label class="field">회사<input name="c" autocomplete="organization" placeholder="회사 이름"></label>
+        <label class="field">직함<input name="t" autocomplete="organization-title" placeholder="대표"></label>
+      </div>
+      <label class="field">이메일<input name="e" type="email" inputmode="email" autocomplete="email" placeholder="name@company.com"></label>
+      <label class="field">한 줄 소개<input name="i" maxlength="80" placeholder="예: B2B 물류 SaaS를 만들어요"></label>
+    </form>
+    <div class="spacer"></div>
+    <button class="btn p" id="btn-form-done">완성하기</button>
+  </section>
+
+  <!-- 3. 내 명함 (홈) -->
+  <section class="view" id="v-home" hidden>
+    <div class="topbar">
+      <span class="pill"><span class="dot"></span>내 명함</span>
+      <button class="iconbtn" id="btn-edit" style="width:auto;padding:0 14px">수정</button>
+    </div>
+    <canvas id="home-card" class="card-img" width="1050" height="600" aria-label="내 명함 이미지"></canvas>
+    <label class="field">오늘 행사 (명함첩에 함께 기록돼요)<input id="event-input" placeholder="예: 판교 스타트업 밋업 #12"></label>
+    <div class="stack">
+      <button class="btn p" id="btn-share-img">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v7h14v-7"/></svg>
+        명함 이미지로 보내기
+      </button>
+      <div class="grid2">
+        <button class="btn s sm" id="btn-show-qr">QR 보여주기</button>
+        <button class="btn k sm" id="btn-share-link">링크 공유</button>
+      </div>
+    </div>
+    <button class="tile" id="btn-go-snap">
+      <span class="ic" style="background:var(--coral);color:#3B1406">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      </span>
+      <span><b>상대 명함 찍고 문자로 보내기</b><span class="s">받은 종이명함 번호로 내 명함을 보내요</span></span>
+    </button>
+    <button class="tile" id="btn-go-book">
+      <span class="ic" style="background:var(--violet-soft);color:var(--violet-ink)" id="book-count">0</span>
+      <span><b>받은 명함첩</b><span class="s">이 폰에만 저장돼요</span></span>
+    </button>
+    <p class="foot">프로토타입 · 서버 없이 동작해요.<br>명함 정보는 링크 안에만 담기고, 명함첩은 이 폰 브라우저에만 저장돼요.</p>
+  </section>
+
+  <!-- 4. QR 크게 -->
+  <section class="view" id="v-qr" hidden>
+    <div class="topbar">
+      <button class="iconbtn" data-go="home" aria-label="뒤로">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <span class="pill"><span class="dot"></span>QR 보여주기</span>
+      <span style="width:40px"></span>
+    </div>
+    <div class="stack" style="align-items:center;text-align:center;gap:4px">
+      <h1 id="qr-name">홍길동</h1>
+      <p class="muted" id="qr-role"></p>
+    </div>
+    <div class="qrbox"><canvas id="qr-canvas" width="600" height="600" aria-label="내 명함 QR 코드"></canvas></div>
+    <p class="muted" style="text-align:center">상대가 휴대폰 기본 카메라로 찍으면<br>내 명함이 열리고 바로 저장할 수 있어요</p>
+    <div class="spacer"></div>
+    <button class="btn s" id="btn-copy-link">링크 복사</button>
+  </section>
+
+  <!-- 5. 상대 명함 찍고 보내기 (1안) -->
+  <section class="view" id="v-snap" hidden>
+    <div class="topbar">
+      <button class="iconbtn" data-go="home" aria-label="뒤로">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <span class="pill coral"><span class="dot" style="background:var(--coral)"></span>명함 찍고 보내기</span>
+      <span style="width:40px"></span>
+    </div>
+    <h1 style="font-size:24px">받은 명함을 찍어 주세요</h1>
+    <div class="photo-drop" id="snap-drop">
+      <label for="snap-file" id="snap-label">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        눌러서 촬영하거나 사진 고르기
+      </label>
+      <img id="snap-img" alt="찍은 명함" hidden>
+      <input type="file" id="snap-file" accept="image/*" capture="environment">
+    </div>
+    <p class="note violet small">프로토타입에서는 글자 자동 인식(OCR)을 빼고, 사진을 보며 번호를 직접 넣어요.</p>
+    <div class="grid2">
+      <label class="field">상대 이름<input id="snap-name" placeholder="김민준"></label>
+      <label class="field">상대 휴대폰 *<input id="snap-phone" inputmode="tel" placeholder="010-0000-0000"></label>
+    </div>
+    <label class="field">보낼 문구<input id="snap-msg"></label>
+    <div class="spacer"></div>
+    <button class="btn p" id="btn-snap-sms">문자로 보내기</button>
+    <button class="btn s" id="btn-snap-share">이미지로 보내기 (카톡 등)</button>
+  </section>
+
+  <!-- 6. 받은 명함첩 -->
+  <section class="view" id="v-book" hidden>
+    <div class="topbar">
+      <button class="iconbtn" data-go="home" aria-label="뒤로">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <span class="pill"><span class="dot"></span>받은 명함첩</span>
+      <span style="width:40px"></span>
+    </div>
+    <div class="stack" id="book-list"></div>
+  </section>
+
+  <!-- 7. 보낸 뒤 -->
+  <section class="view" id="v-sent" hidden>
+    <div class="spacer"></div>
+    <div class="stack" style="align-items:center;text-align:center;gap:12px">
+      <div style="width:84px;height:84px;border-radius:50%;background:var(--mint-soft);color:#0E7A5C;display:flex;align-items:center;justify-content:center">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </div>
+      <h1 id="sent-title">명함첩에 저장했어요</h1>
+      <p class="muted" id="sent-sub">문자앱에서 전송 버튼을 눌렀는지 확인해 주세요</p>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn p" id="btn-sent-again">다른 명함 찍기</button>
+    <button class="btn s" data-go="home">내 명함으로</button>
+  </section>
+
+</main>
+<script src="js/vendor/qrcode.js"></script>
+<script src="js/common.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

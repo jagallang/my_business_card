@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QR 찍고 내 명함 만들기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;800&display=swap">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: "Noto Sans KR", system-ui, sans-serif; background: #5B4CFF; color: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .wrap { display: flex; align-items: center; gap: 6vw; padding: 4vw; position: relative; }
+  .deco1 { position: fixed; right: -12vw; top: -14vw; width: 40vw; height: 40vw; border-radius: 50%; background: rgba(255,255,255,.1); }
+  .deco2 { position: fixed; left: -10vw; bottom: -16vw; width: 34vw; height: 34vw; border-radius: 50%; background: #FF7A59; opacity: .5; }
+  .text { display: flex; flex-direction: column; gap: 2.2vh; max-width: 46vw; position: relative; }
+  .kicker { display: inline-block; align-self: flex-start; background: #FEE500; color: #191600; font-weight: 800; font-size: clamp(14px, 2.2vh, 26px); padding: .5em 1em; border-radius: 999px; }
+  h1 { margin: 0; font-size: clamp(32px, 7vh, 88px); font-weight: 800; line-height: 1.2; letter-spacing: -1px; }
+  ol { margin: 0; padding-left: 1.2em; font-size: clamp(16px, 3vh, 34px); line-height: 1.7; color: #E6E4FF; }
+  .url { font-size: clamp(14px, 2.4vh, 28px); font-weight: 700; color: #fff; opacity: .9; word-break: break-all; }
+  .qr { background: #fff; border-radius: 4vh; padding: 3vh; position: relative; box-shadow: 0 3vh 6vh rgba(23,21,43,.3); }
+  .qr canvas { width: min(62vh, 40vw); height: min(62vh, 40vw); display: block; image-rendering: pixelated; }
+  @media (max-aspect-ratio: 1/1) {
+    .wrap { flex-direction: column; text-align: center; gap: 4vh; }
+    .text { max-width: 90vw; align-items: center; }
+    .kicker { align-self: center; }
+    ol { text-align: left; }
+    .qr canvas { width: 70vw; height: 70vw; }
+  }
+</style>
+</head>
+<body>
+<div class="deco1" aria-hidden="true"></div>
+<div class="deco2" aria-hidden="true"></div>
+<div class="wrap">
+  <div class="text">
+    <span class="kicker">지금 바로 써 보세요 · 설치 없음</span>
+    <h1>QR 찍고<br>30초 만에 내 명함</h1>
+    <ol>
+      <li>휴대폰 카메라로 QR 찍기</li>
+      <li>명함 디자인 고르고 이름·번호 입력</li>
+      <li>옆 사람과 QR로 명함 주고받기</li>
+    </ol>
+    <span class="url" id="url"></span>
+  </div>
+  <div class="qr"><canvas id="qr" width="900" height="900" role="img" aria-label="서비스 접속 QR 코드"></canvas></div>
+</div>
+<script src="js/vendor/qrcode.js"></script>
+<script src="js/common.js"></script>
+<script>
+  const target = new URL('./', location.href).toString();
+  document.getElementById('url').textContent = target.replace(/^https?:\/\//, '');
+  renderQrCanvas(document.getElementById('qr'), target, 900);
+</script>
+</body>
+</html>
