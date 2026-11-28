@@ -45,25 +45,9 @@ function designRow(box, current, onPick) {
   });
 }
 function renderStylePick() {
-  const list = $('#style-list');
-  list.innerHTML = '';
-  Object.keys(DESIGNS).forEach((key) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'style-opt' + (key === app.pickedDesign ? ' on' : '');
-    btn.setAttribute('aria-pressed', key === app.pickedDesign ? 'true' : 'false');
-    btn.setAttribute('aria-label', DESIGNS[key].label + ' 디자인');
-    const c = document.createElement('canvas');
-    const sample = Object.assign({}, SAMPLE_CARD, { s: key, k: app.pickedColor });
-    drawCard(c, sample, { url: cardUrl(sample) });
-    const tag = document.createElement('span');
-    tag.className = 'tag';
-    tag.textContent = DESIGNS[key].label + ' · ' + DESIGNS[key].desc;
-    btn.appendChild(c);
-    btn.appendChild(tag);
-    btn.addEventListener('click', () => { app.pickedDesign = key; renderStylePick(); });
-    list.appendChild(btn);
-  });
+  const sample = Object.assign({}, SAMPLE_CARD, { s: app.pickedDesign, k: app.pickedColor });
+  drawCard($('#style-preview'), sample, { url: cardUrl(sample) });
+  designRow($('#style-designs'), app.pickedDesign, (k) => { app.pickedDesign = k; renderStylePick(); });
   swatchRow($('#style-swatches'), app.pickedColor, (k) => { app.pickedColor = k; renderStylePick(); });
   $('#btn-style-home').hidden = !getMe();
   $('#style-color-name').textContent = COLORS[app.pickedColor].label;

@@ -52,6 +52,7 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .btn.k { background: var(--yellow); color: #191600; }
 .btn.d { background: var(--ink); color: #fff; }
 .btn.ghost { background: transparent; color: var(--muted); font-size: 15px; min-height: 44px; }
+.btn.big { min-height: 64px; font-size: 19px; border-radius: 20px; box-shadow: 0 10px 24px rgba(91,76,255,.32); }
 .btn.sm { min-height: 48px; font-size: 15px; border-radius: 16px; }
 
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700; color: var(--muted); }
