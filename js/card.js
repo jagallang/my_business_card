@@ -6,27 +6,29 @@ let card = null;
 function samePhone(a, b) { return !!a && !!b && a.replace(/\D/g, '') === b.replace(/\D/g, ''); }
 
 function renderCard() {
-  const st = STYLES[card.s] || STYLES.violet;
+  const th = themeOf(card);
   document.title = card.n + ' 명함 · 마이비지니스카드';
   const hero = $('#hero');
-  hero.style.background = st.bg;
-  hero.style.color = st.fg;
-  if (st.border) hero.style.border = '1px solid ' + st.border;
-  $('#hero-deco').style.background = st.deco;
+  hero.style.background = th.bg;
+  hero.style.color = th.fg;
+  if (th.border) hero.style.border = '1px solid ' + th.border;
+  if (th.design === 'band') hero.style.borderTop = '14px solid ' + th.col.c;
+  $('#hero-deco').style.background = th.design === 'band' ? mixHex(th.col.c, '#FFFFFF', 0.1) : th.deco;
+  $('#hero-name').style.color = th.design === 'minimal' ? th.col.ink : th.fg;
   const badge = $('#hero-badge'); // 로고 자리 (지금은 HTML에서 주석 처리됨)
   if (badge) {
-    badge.style.background = st.badgeBg;
-    badge.style.color = st.badgeFg;
+    badge.style.background = th.fg;
+    badge.style.color = th.bg;
     badge.textContent = card.n.charAt(0);
   }
   $('#hero-name').textContent = card.n;
   const role = $('#hero-role');
   role.textContent = [card.c, card.t].filter(Boolean).join(' · ');
-  role.style.color = st.sub;
+  role.style.color = th.sub;
   const intro = $('#hero-intro');
   intro.textContent = card.i || '';
   intro.hidden = !card.i;
-  intro.style.color = st.sub;
+  intro.style.color = th.sub;
 
   const rows = [];
   if (card.p) rows.push('<a href="tel:' + esc(card.p.replace(/[^\d+]/g, '')) + '"><span class="k">휴대폰</span><span class="v">' + esc(card.p) + '</span></a>');
@@ -71,7 +73,8 @@ function bind() {
   $('#r-agree').addEventListener('change', (e) => { $('#btn-reply-send').disabled = !e.target.checked; });
 
   $('#btn-reply-send').addEventListener('click', () => {
-    const mine = cleanCard({ n: $('#r-n').value, p: formatPhone($('#r-p').value), c: $('#r-c').value, t: $('#r-t').value, s: (getMe() || {}).s || 'violet' });
+    const prev = getMe() || {};
+    const mine = cleanCard({ n: $('#r-n').value, p: formatPhone($('#r-p').value), c: $('#r-c').value, t: $('#r-t').value, s: prev.s || 'classic', k: prev.k || 'violet' });
     if (!mine.n) { toast('이름을 넣어 주세요'); $('#r-n').focus(); return; }
     if ((mine.p || '').replace(/\D/g, '').length < 10) { toast('휴대폰 번호를 확인해 주세요'); $('#r-p').focus(); return; }
     const existing = getMe();

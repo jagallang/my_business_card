@@ -67,8 +67,11 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .style-opt canvas { width: 100%; height: auto; display: block; border-radius: 20px; box-shadow: 0 6px 16px rgba(23,21,43,.10); }
 .style-opt .tag { order: -1; color: var(--ink); font-size: 14px; font-weight: 800; padding: 0 4px; }
 .style-opt.on .tag { color: var(--violet-ink); }
-.swatches { display: flex; gap: 10px; }
-.swatch { width: 44px; height: 44px; border-radius: 14px; border: 3px solid #fff; box-shadow: 0 0 0 1px var(--line); }
+.swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+.swatch { width: 44px; height: 44px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px var(--line); padding: 0; }
+.segs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: #F1F0F7; border-radius: 16px; padding: 4px; }
+.seg { height: 42px; border: 0; border-radius: 12px; background: transparent; color: var(--muted); font-size: 14px; font-weight: 700; }
+.seg.on { background: #fff; color: var(--ink); box-shadow: 0 2px 6px rgba(23,21,43,.12); }
 .swatch.on { box-shadow: 0 0 0 3px var(--ink); }
 
 .tile { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 20px; border: 1px solid var(--line); background: #fff; text-align: left; width: 100%; color: var(--ink); text-decoration: none; min-height: 72px; }

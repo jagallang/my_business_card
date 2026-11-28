@@ -1,13 +1,41 @@
 /* 명함교환 프로토타입 공통 기능 (서버 없음) */
 'use strict';
 
-const STYLES = {
-  violet: { label: '보라', bg: '#5B4CFF', fg: '#FFFFFF', sub: '#E6E4FF', accent: '#FFFFFF', badgeBg: '#FFFFFF', badgeFg: '#5B4CFF', deco: 'rgba(255,255,255,0.12)' },
-  white: { label: '화이트', bg: '#FFFFFF', fg: '#17152B', sub: '#55526B', accent: '#FF7A59', badgeBg: '#17152B', badgeFg: '#FFFFFF', deco: 'rgba(255,122,89,0.16)', border: '#E2E0EE' },
-  black: { label: '블랙', bg: '#17152B', fg: '#FFFFFF', sub: '#C8C6DA', accent: '#FEE500', badgeBg: '#FEE500', badgeFg: '#17152B', deco: 'rgba(254,229,0,0.14)' }
+/* 디자인(배치) 3종 */
+const DESIGNS = {
+  classic: { label: '클래식', desc: '색 배경 + 큰 이름' },
+  band: { label: '띠', desc: '위쪽 색 띠 + 흰 바탕' },
+  minimal: { label: '미니멀', desc: '연한 바탕 + 색 이름' }
 };
+/* 색상: c = 바탕색, on = 바탕 위 글자, onSub = 바탕 위 보조 글자, ink = 흰 바탕 위에 쓸 수 있는 진한 색 */
+const COLORS = {
+  violet: { label: '보라', c: '#5B4CFF', on: '#FFFFFF', onSub: '#E6E4FF', ink: '#4B3DF0' },
+  navy: { label: '네이비', c: '#1E3A8A', on: '#FFFFFF', onSub: '#D6DEF5', ink: '#1E3A8A' },
+  sky: { label: '하늘', c: '#0369A1', on: '#FFFFFF', onSub: '#D3ECF8', ink: '#0369A1' },
+  mint: { label: '민트', c: '#0B7A64', on: '#FFFFFF', onSub: '#D2F2EA', ink: '#0B7A64' },
+  coral: { label: '코랄', c: '#FF7A59', on: '#3B1406', onSub: '#5A1F0A', ink: '#C2410C' },
+  red: { label: '레드', c: '#C8323A', on: '#FFFFFF', onSub: '#F8D9DB', ink: '#C8323A' },
+  pink: { label: '핑크', c: '#C2367E', on: '#FFFFFF', onSub: '#F7D7E8', ink: '#B02D70' },
+  yellow: { label: '옐로', c: '#FEE500', on: '#191600', onSub: '#4A4300', ink: '#6E5B00' },
+  black: { label: '블랙', c: '#17152B', on: '#FFFFFF', onSub: '#C8C6DA', ink: '#17152B' }
+};
+/* 예전 링크(s=violet/white/black) 호환 */
+const LEGACY = { violet: ['classic', 'violet'], white: ['minimal', 'coral'], black: ['classic', 'black'] };
+function mixHex(hex, withHex, t) {
+  const a = parseInt(hex.slice(1), 16), b = parseInt(withHex.slice(1), 16);
+  const ch = (x, s) => (x >> s) & 255;
+  const m = (s) => Math.round(ch(a, s) * t + ch(b, s) * (1 - t));
+  return '#' + ((1 << 24) + (m(16) << 16) + (m(8) << 8) + m(0)).toString(16).slice(1);
+}
+function themeOf(card) {
+  const col = COLORS[card.k] || COLORS.violet;
+  const d = DESIGNS[card.s] ? card.s : 'classic';
+  if (d === 'classic') return { design: d, col: col, bg: col.c, fg: col.on, sub: col.onSub, deco: col.on === '#FFFFFF' ? 'rgba(255,255,255,0.13)' : 'rgba(0,0,0,0.07)', accent: col.on, border: '' };
+  if (d === 'band') return { design: d, col: col, bg: '#FFFFFF', fg: '#17152B', sub: '#55526B', deco: col.c, accent: col.ink, border: '#E2E0EE' };
+  return { design: d, col: col, bg: mixHex(col.c, '#FFFFFF', 0.08), fg: '#17152B', sub: '#55526B', deco: mixHex(col.c, '#FFFFFF', 0.16), accent: col.ink, border: mixHex(col.c, '#FFFFFF', 0.22) };
+}
 
-const SAMPLE_CARD = { n: '홍길동', t: '대표', c: '루프랩', p: '010-1234-5678', e: 'hong@looplab.example', i: '중소 제조공장 재고를 AI로 예측합니다', s: 'violet' };
+const SAMPLE_CARD = { n: '홍길동', t: '대표', c: '루프랩', p: '010-1234-5678', e: 'hong@looplab.example', i: '중소 제조공장 재고를 AI로 예측합니다', s: 'classic', k: 'violet' };
 
 const KEYS = { me: 'mh.me', book: 'mh.book', event: 'mh.event' };
 
@@ -45,11 +73,13 @@ function setEvent(name) { store.set(KEYS.event, name); }
 /* ---------- 링크 안에 명함 담기 ---------- */
 function cleanCard(card) {
   const out = {};
-  ['n', 't', 'c', 'p', 'e', 'i', 's'].forEach((k) => {
+  ['n', 't', 'c', 'p', 'e', 'i', 's', 'k'].forEach((k) => {
     const v = (card[k] || '').toString().trim();
     if (v) out[k] = v.slice(0, k === 'i' ? 80 : 60);
   });
-  if (!STYLES[out.s]) out.s = 'violet';
+  if (LEGACY[out.s] && !out.k) { out.k = LEGACY[out.s][1]; out.s = LEGACY[out.s][0]; }
+  if (!DESIGNS[out.s]) out.s = 'classic';
+  if (!COLORS[out.k]) out.k = 'violet';
   return out;
 }
 function encodeCard(card) {
@@ -185,72 +215,85 @@ function fitText(ctx, text, maxW) {
 }
 function drawCard(canvas, card, opts) {
   const o = opts || {};
-  const st = STYLES[card.s] || STYLES.violet;
+  const th = themeOf(card);
   canvas.width = CARD_W; canvas.height = CARD_H;
   const ctx = canvas.getContext('2d');
   const pad = 70;
-
-  ctx.fillStyle = st.bg;
-  ctx.fillRect(0, 0, CARD_W, CARD_H);
-  if (st.border) { ctx.strokeStyle = st.border; ctx.lineWidth = 4; ctx.strokeRect(2, 2, CARD_W - 4, CARD_H - 4); }
-
-  // 장식
-  ctx.fillStyle = st.deco;
-  if (card.s === 'white') { ctx.beginPath(); ctx.arc(CARD_W - 40, 40, 230, 0, Math.PI * 2); ctx.fill(); }
-  else if (card.s === 'black') { ctx.beginPath(); ctx.arc(60, CARD_H + 40, 260, 0, Math.PI * 2); ctx.fill(); }
-  else { ctx.beginPath(); ctx.arc(CARD_W - 60, -60, 300, 0, Math.PI * 2); ctx.fill(); }
-
   const name = card.n || '이름';
+  const hasQr = !o.noQr && !!o.url;
+  const textW = hasQr ? CARD_W - pad * 2 - 260 : CARD_W - pad * 2;
+  const role = [card.c, card.t].filter(Boolean).join(' · ');
+
+  // 바탕
+  ctx.fillStyle = th.bg;
+  ctx.fillRect(0, 0, CARD_W, CARD_H);
+
+  let nameY = 268, roleY = 322, introY = 374, nameColor = th.fg;
+  if (th.design === 'classic') {
+    ctx.fillStyle = th.deco;
+    ctx.beginPath(); ctx.arc(CARD_W - 60, -60, 300, 0, Math.PI * 2); ctx.fill();
+    if (card.c) {
+      ctx.font = '700 30px ' + FONT; ctx.fillStyle = th.accent; ctx.textAlign = 'right';
+      ctx.fillText(fitText(ctx, card.c, 380), CARD_W - pad, pad + 40); ctx.textAlign = 'left';
+    }
+  } else if (th.design === 'band') {
+    ctx.fillStyle = th.col.c;
+    ctx.fillRect(0, 0, CARD_W, 150);
+    ctx.font = '800 34px ' + FONT; ctx.fillStyle = th.col.on;
+    if (card.c) ctx.fillText(fitText(ctx, card.c, CARD_W - pad * 2), pad, 92);
+    nameY = 262; roleY = 314; introY = 364;
+  } else {
+    // 미니멀
+    ctx.fillStyle = th.deco;
+    ctx.beginPath(); ctx.arc(CARD_W + 30, CARD_H + 30, 300, 0, Math.PI * 2); ctx.fill();
+    if (card.c) { ctx.font = '700 26px ' + FONT; ctx.fillStyle = th.sub; ctx.fillText(fitText(ctx, card.c, textW), pad, pad + 30); }
+    nameColor = th.col.ink;
+    nameY = 236;
+    ctx.fillStyle = th.col.ink;
+    roundRect(ctx, pad, 262, 90, 8, 4); ctx.fill();
+    roleY = 322; introY = 372;
+  }
+  if (th.border) { ctx.strokeStyle = th.border; ctx.lineWidth = 4; ctx.strokeRect(2, 2, CARD_W - 4, CARD_H - 4); }
+
   /* 이니셜 배지: 나중에 회사·개인 로고 이미지로 바꿀 자리라 우선 주석 처리
   roundRect(ctx, pad, pad, 96, 96, 28);
-  ctx.fillStyle = st.badgeBg; ctx.fill();
-  ctx.fillStyle = st.badgeFg;
+  ctx.fillStyle = th.fg; ctx.fill();
+  ctx.fillStyle = th.bg;
   ctx.font = '800 46px ' + FONT;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(name.charAt(0), pad + 48, pad + 52);
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   */
 
-  // 회사 (오른쪽 위)
-  if (card.c) {
-    ctx.font = '700 30px ' + FONT;
-    ctx.fillStyle = card.s === 'white' ? '#C2410C' : st.accent;
-    ctx.textAlign = 'right';
-    ctx.fillText(fitText(ctx, card.c, 380), CARD_W - pad, pad + 40);
-    ctx.textAlign = 'left';
-  }
-
-  const textW = (o.noQr || !o.url) ? CARD_W - pad * 2 : CARD_W - pad * 2 - 260;
-  // 이름
-  ctx.fillStyle = st.fg;
+  // 이름 · 직함 · 소개
+  ctx.fillStyle = nameColor;
   ctx.font = '800 68px ' + FONT;
-  ctx.fillText(fitText(ctx, name, textW), pad, 268);
-  // 직함 · 회사
-  const role = [card.c, card.t].filter(Boolean).join(' · ');
-  ctx.fillStyle = st.sub;
+  ctx.fillText(fitText(ctx, name, textW), pad, nameY);
+  ctx.fillStyle = th.sub;
   ctx.font = '500 32px ' + FONT;
-  if (role) ctx.fillText(fitText(ctx, role, textW), pad, 322);
-  // 한 줄 소개
-  if (card.i) { ctx.font = '400 27px ' + FONT; ctx.fillText(fitText(ctx, card.i, textW), pad, 374); }
+  const roleText = th.design === 'classic' ? role : (card.t || '');
+  if (roleText) ctx.fillText(fitText(ctx, roleText, textW), pad, roleY);
+  if (card.i) { ctx.font = '400 27px ' + FONT; ctx.fillText(fitText(ctx, card.i, textW), pad, introY); }
+
   // 연락처
-  ctx.fillStyle = st.fg;
+  ctx.fillStyle = th.fg;
   ctx.font = '700 32px ' + FONT;
   if (card.p) ctx.fillText(card.p, pad, 486);
-  ctx.fillStyle = st.sub;
+  ctx.fillStyle = th.sub;
   ctx.font = '400 26px ' + FONT;
   if (card.e) ctx.fillText(fitText(ctx, card.e, textW), pad, 532);
 
   // QR
-  if (!o.noQr && o.url) {
+  if (hasQr) {
     const box = 220, bx = CARD_W - pad - box, by = CARD_H - pad - box;
     roundRect(ctx, bx, by, box, box, 24);
     ctx.fillStyle = '#FFFFFF'; ctx.fill();
-    if (st.border) { ctx.strokeStyle = st.border; ctx.lineWidth = 3; ctx.stroke(); }
+    if (th.design !== 'classic') { ctx.strokeStyle = '#E2E0EE'; ctx.lineWidth = 3; ctx.stroke(); }
     drawQr(ctx, o.url, bx + 18, by + 18, box - 36, '#17152B');
   }
   // 브랜드 표기
   ctx.font = '700 18px ' + FONT;
-  ctx.fillStyle = st.sub;
+  ctx.fillStyle = th.sub;
   ctx.globalAlpha = 0.85;
   ctx.textAlign = 'right';
   ctx.fillText('마이비지니스카드', CARD_W - pad, CARD_H - 30);

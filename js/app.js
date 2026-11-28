@@ -2,7 +2,8 @@
 'use strict';
 
 const app = {
-  pickedStyle: 'violet',
+  pickedDesign: 'classic',
+  pickedColor: 'violet',
   draft: null,
   snapPhoto: ''
 };
@@ -17,32 +18,60 @@ function show(view) {
 }
 
 /* ---------- 1. 디자인 고르기 ---------- */
+function swatchRow(box, current, onPick) {
+  box.innerHTML = '';
+  Object.keys(COLORS).forEach((key) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch' + (key === current ? ' on' : '');
+    b.style.background = COLORS[key].c;
+    b.setAttribute('aria-label', COLORS[key].label);
+    b.setAttribute('title', COLORS[key].label);
+    b.setAttribute('aria-pressed', key === current ? 'true' : 'false');
+    b.addEventListener('click', () => onPick(key));
+    box.appendChild(b);
+  });
+}
+function designRow(box, current, onPick) {
+  box.innerHTML = '';
+  Object.keys(DESIGNS).forEach((key) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'seg' + (key === current ? ' on' : '');
+    b.textContent = DESIGNS[key].label;
+    b.setAttribute('aria-pressed', key === current ? 'true' : 'false');
+    b.addEventListener('click', () => onPick(key));
+    box.appendChild(b);
+  });
+}
 function renderStylePick() {
   const list = $('#style-list');
   list.innerHTML = '';
-  Object.keys(STYLES).forEach((key) => {
+  Object.keys(DESIGNS).forEach((key) => {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'style-opt' + (key === app.pickedStyle ? ' on' : '');
-    btn.setAttribute('aria-pressed', key === app.pickedStyle ? 'true' : 'false');
-    btn.setAttribute('aria-label', STYLES[key].label + ' 디자인');
+    btn.className = 'style-opt' + (key === app.pickedDesign ? ' on' : '');
+    btn.setAttribute('aria-pressed', key === app.pickedDesign ? 'true' : 'false');
+    btn.setAttribute('aria-label', DESIGNS[key].label + ' 디자인');
     const c = document.createElement('canvas');
-    const sample = Object.assign({}, SAMPLE_CARD, { s: key });
+    const sample = Object.assign({}, SAMPLE_CARD, { s: key, k: app.pickedColor });
     drawCard(c, sample, { url: cardUrl(sample) });
     const tag = document.createElement('span');
     tag.className = 'tag';
-    tag.textContent = STYLES[key].label;
+    tag.textContent = DESIGNS[key].label + ' · ' + DESIGNS[key].desc;
     btn.appendChild(c);
     btn.appendChild(tag);
-    btn.addEventListener('click', () => { app.pickedStyle = key; renderStylePick(); });
+    btn.addEventListener('click', () => { app.pickedDesign = key; renderStylePick(); });
     list.appendChild(btn);
   });
+  swatchRow($('#style-swatches'), app.pickedColor, (k) => { app.pickedColor = k; renderStylePick(); });
+  $('#style-color-name').textContent = COLORS[app.pickedColor].label;
 }
 
 /* ---------- 2. 정보 입력 ---------- */
 function openForm() {
   const me = getMe();
-  app.draft = Object.assign({}, me || {}, { s: app.pickedStyle });
+  app.draft = Object.assign({}, me || {}, { s: app.pickedDesign, k: app.pickedColor });
   const form = $('#card-form');
   ['n', 'p', 'c', 't', 'e', 'i'].forEach((k) => { form.elements[k].value = app.draft[k] || ''; });
   renderSwatches();
@@ -50,18 +79,8 @@ function openForm() {
   show('form');
 }
 function renderSwatches() {
-  const box = $('#form-swatches');
-  box.innerHTML = '';
-  Object.keys(STYLES).forEach((key) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'swatch' + (key === app.draft.s ? ' on' : '');
-    b.style.background = STYLES[key].bg;
-    b.setAttribute('aria-label', STYLES[key].label);
-    b.setAttribute('aria-pressed', key === app.draft.s ? 'true' : 'false');
-    b.addEventListener('click', () => { app.draft.s = key; app.pickedStyle = key; renderSwatches(); drawFormPreview(); });
-    box.appendChild(b);
-  });
+  designRow($('#form-designs'), app.draft.s, (k) => { app.draft.s = k; app.pickedDesign = k; renderSwatches(); drawFormPreview(); });
+  swatchRow($('#form-swatches'), app.draft.k, (k) => { app.draft.k = k; app.pickedColor = k; renderSwatches(); drawFormPreview(); });
 }
 function drawFormPreview() {
   const preview = Object.assign({}, app.draft);
@@ -108,7 +127,7 @@ function renderHome() {
   $('#book-count').textContent = String(getBook().length);
 }
 function bindHome() {
-  $('#btn-edit').addEventListener('click', () => { app.pickedStyle = (getMe() || {}).s || 'violet'; renderStylePick(); show('style'); });
+  $('#btn-edit').addEventListener('click', () => { const me = getMe() || {}; app.pickedDesign = me.s || 'classic'; app.pickedColor = me.k || 'violet'; openForm(); });
   $('#event-input').addEventListener('change', (e) => setEvent(e.target.value.trim()));
   $('#btn-share-img').addEventListener('click', async () => {
     const me = getMe();
@@ -219,7 +238,7 @@ function init() {
   $all('[data-go]').forEach((b) => b.addEventListener('click', () => show(b.getAttribute('data-go'))));
 
   const me = getMe();
-  if (me) { app.pickedStyle = me.s || 'violet'; show('home'); }
+  if (me) { const fixed = cleanCard(me); setMe(fixed); app.pickedDesign = fixed.s; app.pickedColor = fixed.k; show('home'); }
   else { renderStylePick(); show('style'); }
 
   // 글꼴이 늦게 내려오면 다시 그리기
