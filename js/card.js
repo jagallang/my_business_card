@@ -82,13 +82,23 @@ function showImageBox(msg) {
   $('#img-box').hidden = false;
   setTimeout(() => $('#img-box').scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
 }
+/* 카톡 안 브라우저는 이미지 파일 저장을 막아 둠 → 저장만 크롬/사파리로 넘겨서 저장 */
+function saveUrl() {
+  const u = new URL(location.href);
+  u.searchParams.set('save', '1');
+  return u.toString();
+}
 function saveImage() {
+  if (isKakaoInApp()) {
+    toast('크롬/사파리에서 저장할게요');
+    location.href = openExternalHref(saveUrl());
+    return;
+  }
   if (!shareCache.full) { prepareShareFiles(card, location.href).then(() => showImageBox()); return; }
   const name = cardFileName(card, 'png');
   if (isAndroid()) {
     downloadBlob(shareCache.full, name);
-    toast('명함 이미지를 저장했어요');
-    showImageBox('갤러리나 다운로드 폴더에 저장됐어요. 안 보이면 이미지를 <b>길게 눌러</b> 저장하세요');
+    toast('명함 이미지를 저장했어요 (갤러리·다운로드 폴더)');
     return;
   }
   // iPhone 등: 공유창에서 [이미지 저장]
@@ -103,7 +113,7 @@ function bind() {
   const inline = $('#btn-copy-inline');
   if (inline) inline.addEventListener('click', copyPhone);
   if (!card.p) $('#btn-copy-phone').hidden = true;
-  $('#btn-save').addEventListener('click', () => {
+  if ($('#btn-save')) $('#btn-save').addEventListener('click', () => {
     downloadVcf(card, location.href);
     const n = $('#saved-note');
     n.hidden = false;
@@ -155,6 +165,14 @@ function bind() {
 
   prepareShareFiles(card, location.href); // 미리 만들어 두기
   $('#btn-save-img').addEventListener('click', saveImage);
+  $('#save-sheet-go').addEventListener('click', () => {
+    shareFileNow(shareCache.full, card.n + ' 명함', '').then((r) => {
+      $('#save-sheet').hidden = true;
+      if (r === 'shared') toast('저장했어요');
+      else if (r === 'unsupported' || r === 'fail') showImageBox('이미지를 <b>길게 눌러</b> [사진 앱에 저장]을 누르세요');
+    });
+  });
+  $('#save-sheet-close').addEventListener('click', () => { $('#save-sheet').hidden = true; });
 }
 
 function init() {
@@ -169,6 +187,23 @@ function init() {
   */
   renderCard();
   bind();
+  autoSaveFromKakao();
+}
+/* 카톡에서 [저장]을 눌러 넘어온 경우(?save=1): 갤럭시는 바로 저장, 아이폰은 [사진에 저장] 한 번 더 */
+function autoSaveFromKakao() {
+  const u = new URL(location.href);
+  if (u.searchParams.get('save') !== '1' || isKakaoInApp()) return;
+  u.searchParams.delete('save');
+  history.replaceState(null, '', u.toString());
+  prepareShareFiles(card, u.toString()).then(() => {
+    if (isAndroid()) {
+      downloadBlob(shareCache.full, cardFileName(card, 'png'));
+      toast('명함 이미지를 저장했어요 (갤러리·다운로드 폴더)');
+      return;
+    }
+    $('#save-sheet-img').src = shareCache.fullUrl;
+    $('#save-sheet').hidden = false;
+  });
 }
 document.addEventListener('DOMContentLoaded', init);
 window.addEventListener('hashchange', () => location.reload());
