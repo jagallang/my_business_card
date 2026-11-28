@@ -134,7 +134,7 @@ function decodeCompact(str) {
   } catch (e) { return null; }
 }
 /* 카톡 등은 '#' 앞 주소 단위로 미리보기를 저장함. 썸네일을 바꾸면 이 숫자를 올려 새로 읽게 함 */
-const SHARE_VERSION = '2';
+const SHARE_VERSION = '3';
 function cardUrl(card) {
   const u = new URL('card.html', location.href);
   u.search = '?v=' + SHARE_VERSION;
