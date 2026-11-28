@@ -50,6 +50,7 @@ function renderCard() {
   const me = getMe();
   const isMine = me && samePhone(me.p, card.p);
   $('#own-note').hidden = !isMine;
+  $('#btn-reply-open').textContent = isMine ? '내 명함 화면으로' : (me ? '내 명함 보내기' : '나도 명함 만들어 보내기');
   // 이미 내 명함이 있는 사람: 받은 명함을 명함첩에 넣을 수 있음
   $('#btn-add-book').hidden = !me || isMine;
   if (me && !isMine) {
@@ -89,12 +90,20 @@ function bind() {
     $('#btn-save').textContent = '연락처 파일 다시 받기';
   });
 
+  // 내 명함도 보내기: 앱으로 이동 (명함이 없으면 첫 화면, 있으면 내 명함 화면). 받은 명함은 명함첩에 저장
+  $('#btn-reply-open').addEventListener('click', () => {
+    const me = getMe();
+    if (!(me && samePhone(me.p, card.p))) addToBook({ n: card.n, p: card.p, c: card.c, t: card.t, url: location.href, src: 'link' });
+    location.href = 'index.html';
+  });
+  /* 예전 방식(이 페이지 아래에서 세 칸 입력 후 문자 회신)은 사용 안 함
   $('#btn-reply-open').addEventListener('click', () => {
     $('#reply').hidden = false;
     $('#btn-reply-open').hidden = true;
     setTimeout(() => $('#reply').scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
     if (!$('#r-n').value) $('#r-n').focus();
   });
+  */
 
   $('#r-p').addEventListener('input', (e) => { e.target.value = formatPhone(e.target.value); });
   $('#r-agree').addEventListener('change', (e) => { $('#btn-reply-send').disabled = !e.target.checked; });
