@@ -266,8 +266,8 @@ function downloadBlob(blob, filename) {
 }
 
 /* ---------- QR ---------- */
-function qrMatrix(text) {
-  const qr = qrcode(0, 'M');
+function qrMatrix(text, ecc) {
+  const qr = qrcode(0, ecc || 'M');
   qr.addData(text);
   qr.make();
   const n = qr.getModuleCount();
@@ -275,13 +275,15 @@ function qrMatrix(text) {
   for (let r = 0; r < n; r++) { const row = []; for (let c = 0; c < n; c++) row.push(qr.isDark(r, c)); rows.push(row); }
   return rows;
 }
-function drawQr(ctx, text, x, y, size, color) {
-  const m = qrMatrix(text);
+/* 칸 경계를 반올림해 모든 칸이 고르게 그려지게 함 (작게 보일 때도 잘 읽히도록) */
+function drawQr(ctx, text, x, y, size, color, ecc) {
+  const m = qrMatrix(text, ecc);
   const n = m.length;
   const cell = size / n;
+  const edge = (i) => Math.round(i * cell);
   ctx.fillStyle = color || '#17152B';
   for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-    if (m[r][c]) ctx.fillRect(Math.floor(x + c * cell), Math.floor(y + r * cell), Math.ceil(cell), Math.ceil(cell));
+    if (m[r][c]) ctx.fillRect(x + edge(c), y + edge(r), edge(c + 1) - edge(c), edge(r + 1) - edge(r));
   }
 }
 function renderQrCanvas(canvas, text, px) {
@@ -394,11 +396,11 @@ function drawCard(canvas, card, opts) {
 
   // QR
   if (hasQr) {
-    const box = 220, bx = CARD_W - pad - box, by = CARD_H - pad - box;
+    const box = 240, bx = CARD_W - pad - box, by = CARD_H - pad - box;
     roundRect(ctx, bx, by, box, box, 24);
     ctx.fillStyle = '#FFFFFF'; ctx.fill();
     if (th.design !== 'classic') { ctx.strokeStyle = '#E2E0EE'; ctx.lineWidth = 3; ctx.stroke(); }
-    drawQr(ctx, o.url, bx + 18, by + 18, box - 36, '#17152B');
+    drawQr(ctx, o.url, bx + 14, by + 14, box - 28, '#17152B', 'L'); // 명함 속 작은 QR은 칸을 크게(L)
   }
   // 브랜드 표기
   ctx.font = '700 18px ' + FONT;
